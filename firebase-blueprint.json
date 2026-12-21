@@ -1,0 +1,306 @@
+{
+  "entities": {
+    "QuizConfig": {
+      "title": "QuizConfig",
+      "description": "Global configuration controlling daily quiz size, distribution, shuffling, answer review, timer, and timezone.",
+      "type": "object",
+      "properties": {
+        "questionCount": {
+          "type": "integer",
+          "description": "Number of questions per daily quiz (10 to 20)."
+        },
+        "distributionMode": {
+          "type": "string",
+          "enum": ["SAME_FOR_ALL", "RANDOM_PER_USER"],
+          "description": "Whether every participant receives the same daily set or a unique subset."
+        },
+        "shuffleQuestions": {
+          "type": "boolean",
+          "description": "Whether to shuffle question order for SAME_FOR_ALL mode."
+        },
+        "shuffleOptions": {
+          "type": "boolean",
+          "description": "Whether to shuffle option display order per question."
+        },
+        "showAnswerReview": {
+          "type": "boolean",
+          "description": "Whether participants see correct answers and explanations after completing the quiz."
+        },
+        "timerMode": {
+          "type": "string",
+          "enum": ["OFF", "PER_QUESTION", "TOTAL"],
+          "description": "Countdown timer mode."
+        },
+        "timerSeconds": {
+          "type": "integer",
+          "description": "Timer duration in seconds (0 when OFF)."
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_/+\\-]+$",
+          "description": "IANA timezone used to compute the daily dateKey."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last update."
+        }
+      },
+      "required": [
+        "questionCount",
+        "distributionMode",
+        "shuffleQuestions",
+        "shuffleOptions",
+        "showAnswerReview",
+        "timerMode",
+        "timerSeconds",
+        "timezone",
+        "updatedAt"
+      ]
+    },
+    "Question": {
+      "title": "Question",
+      "description": "A single multiple-choice question in the quiz bank.",
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 500,
+          "description": "Question prompt text."
+        },
+        "options": {
+          "type": "array",
+          "description": "Four selectable answer choices."
+        },
+        "correctIndex": {
+          "type": "integer",
+          "description": "Zero-based index of the correct option (0-3)."
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Optional topic category."
+        },
+        "difficulty": {
+          "type": "string",
+          "enum": ["Easy", "Medium", "Hard"],
+          "description": "Optional difficulty level."
+        },
+        "explanation": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional explanation revealed during answer review."
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Whether the question is eligible for selection in daily quizzes."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated."
+        }
+      },
+      "required": [
+        "text",
+        "options",
+        "correctIndex",
+        "isActive",
+        "createdAt"
+      ]
+    },
+    "DailySet": {
+      "title": "DailySet",
+      "description": "Locked daily set of question IDs served for a given dateKey.",
+      "type": "object",
+      "properties": {
+        "dateKey": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "Calendar day key in YYYY-MM-DD format."
+        },
+        "questionIds": {
+          "type": "array",
+          "description": "Ordered list of active question document IDs for this day (max 20)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when locked."
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["SAME_FOR_ALL", "RANDOM_PER_USER"],
+          "description": "Distribution mode under which the set was generated."
+        }
+      },
+      "required": ["dateKey", "questionIds", "createdAt", "mode"]
+    },
+    "AttemptLock": {
+      "title": "AttemptLock",
+      "description": "Non-PII lock document ensuring one completed quiz attempt per normalized phone per calendar day.",
+      "type": "object",
+      "properties": {
+        "dateKey": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "Calendar day key in YYYY-MM-DD format."
+        },
+        "submittedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the attempt was finalized."
+        }
+      },
+      "required": ["dateKey", "submittedAt"]
+    },
+    "QuizEntry": {
+      "title": "QuizEntry",
+      "description": "Completed participant quiz submission containing PII restricted strictly to admins.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "Participant full name."
+        },
+        "age": {
+          "type": "integer",
+          "description": "Participant age (5 to 120)."
+        },
+        "normalizedPhone": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 15,
+          "pattern": "^[0-9]{10,15}$",
+          "description": "Normalized phone digits used as part of the unique daily key."
+        },
+        "displayPhone": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 24,
+          "description": "Original formatted phone number entered by the participant."
+        },
+        "gender": {
+          "type": "string",
+          "enum": ["Male", "Female", "Non-binary / Other", "Prefer not to say"],
+          "description": "Participant gender selection."
+        },
+        "score": {
+          "type": "integer",
+          "description": "Number of correct answers."
+        },
+        "totalQuestions": {
+          "type": "integer",
+          "description": "Total number of questions in the attempt (1 to 20)."
+        },
+        "percentage": {
+          "type": "number",
+          "description": "Score percentage (0 to 100)."
+        },
+        "durationSeconds": {
+          "type": "integer",
+          "description": "Time taken in seconds."
+        },
+        "distributionMode": {
+          "type": "string",
+          "enum": ["SAME_FOR_ALL", "RANDOM_PER_USER"],
+          "description": "Distribution mode active for this attempt."
+        },
+        "dateKey": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "Calendar day key in YYYY-MM-DD format."
+        },
+        "questionIds": {
+          "type": "array",
+          "description": "Question IDs presented to the participant (1 to 20)."
+        },
+        "answers": {
+          "type": "array",
+          "description": "Participant chosen canonical option indices (-1 for unanswered, 0-3 otherwise), aligned with questionIds."
+        },
+        "submittedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when submitted."
+        }
+      },
+      "required": [
+        "name",
+        "age",
+        "normalizedPhone",
+        "displayPhone",
+        "gender",
+        "score",
+        "totalQuestions",
+        "percentage",
+        "durationSeconds",
+        "distributionMode",
+        "dateKey",
+        "questionIds",
+        "answers",
+        "submittedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Trusted admin allowlist document created via Firebase Console.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Admin email address."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "description": "Role identifier."
+        }
+      },
+      "required": ["email", "role"]
+    }
+  },
+  "firestore": {
+    "/settings/quizConfig": {
+      "schema": { "$ref": "#/entities/QuizConfig" },
+      "description": "Singleton quiz configuration document."
+    },
+    "/questions/{questionId}": {
+      "schema": { "$ref": "#/entities/Question" },
+      "description": "Question bank containing active and inactive MCQs."
+    },
+    "/dailySets/{dateKey}": {
+      "schema": { "$ref": "#/entities/DailySet" },
+      "description": "Locked daily question sets indexed by YYYY-MM-DD."
+    },
+    "/attemptLocks/{lockId}": {
+      "schema": { "$ref": "#/entities/AttemptLock" },
+      "description": "Non-PII completion locks keyed by {normalizedPhone}_{dateKey}."
+    },
+    "/entries/{entryId}": {
+      "schema": { "$ref": "#/entities/QuizEntry" },
+      "description": "Participant quiz submissions and scores keyed by {normalizedPhone}_{dateKey}."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Admin authorization records keyed by Firebase Auth UID."
+    }
+  }
+}

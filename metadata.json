@@ -1,0 +1,6 @@
+{
+  "name": "Daymark Daily Quiz",
+  "description": "A calm, minimal daily general-knowledge quiz with one-attempt-per-day enforcement, automatic question freshness, and a protected admin dashboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

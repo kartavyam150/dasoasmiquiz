@@ -1,0 +1,859 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  CalendarDays,
+  CheckCircle2,
+  Clock,
+  Loader2,
+  XCircle,
+} from 'lucide-react';
+import { AppHeader } from '../components/AppHeader';
+import { StatusBanner } from '../components/StatusBanner';
+import { getFriendlyFirebaseError } from '../lib/firebase';
+import {
+  buildSessionKey,
+  getLastUsedPhone,
+  getQuizConfig,
+  getSavedDraft,
+  hasAttemptedToday,
+  saveDraft,
+  startOrResumeQuizSession,
+  submitQuizAttemptAtomic,
+} from '../services/quizService';
+import {
+  DEFAULT_QUIZ_CONFIG,
+  GENDER_OPTIONS,
+  VALIDATION_LIMITS,
+  type CompletedQuizSummary,
+  type GenderOption,
+  type InProgressQuizSession,
+  type ParticipantDetails,
+  type Question,
+  type QuizConfig,
+} from '../types/quiz';
+import {
+  formatCountdown,
+  formatDuration,
+  formatReadableDate,
+  getDateKeyInTimezone,
+  isValidNormalizedPhone,
+  normalizePhoneNumber,
+} from '../utils/quizUtils';
+
+type Stage = 'loading' | 'register' | 'blocked' | 'quiz' | 'submitting' | 'complete';
+
+interface FormErrors {
+  name?: string;
+  age?: string;
+  phone?: string;
+  gender?: string;
+}
+
+export function QuizPage() {
+  const [config, setConfig] = useState<QuizConfig>(DEFAULT_QUIZ_CONFIG);
+  const [stage, setStage] = useState<Stage>('loading');
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [starting, setStarting] = useState(false);
+
+  // Registration form fields
+  const [name, setName] = useState('');
+  const [age, setAge] = useState('');
+  const [phone, setPhone] = useState('');
+  const [gender, setGender] = useState<GenderOption | ''>('');
+  const [formErrors, setFormErrors] = useState<FormErrors>({});
+
+  // Active session state
+  const [session, setSession] = useState<InProgressQuizSession | null>(null);
+  const [questions, setQuestions] = useState<Question[]>([]);
+  const [resumedNotice, setResumedNotice] = useState(false);
+  const [remainingSeconds, setRemainingSeconds] = useState<number | null>(null);
+
+  // Completion / blocked info
+  const [completedSummary, setCompletedSummary] =
+    useState<CompletedQuizSummary | null>(null);
+  const [blockedPhone, setBlockedPhone] = useState<string>('');
+
+  const autoSubmittingRef = useRef(false);
+  const sessionRef = useRef<InProgressQuizSession | null>(null);
+  const questionsRef = useRef<Question[]>([]);
+  const configRef = useRef<QuizConfig>(DEFAULT_QUIZ_CONFIG);
+
+  sessionRef.current = session;
+  questionsRef.current = questions;
+  configRef.current = config;
+
+  const dateKey = useMemo(
+    () => getDateKeyInTimezone(config.timezone),
+    [config.timezone]
+  );
+
+  const normalizedPhonePreview = useMemo(
+    () => normalizePhoneNumber(phone),
+    [phone]
+  );
+
+  useEffect(() => {
+    let active = true;
+    async function init() {
+      try {
+        const cfg = await getQuizConfig();
+        if (!active) return;
+        setConfig(cfg);
+        const today = getDateKeyInTimezone(cfg.timezone);
+        const lastPhone = getLastUsedPhone();
+        if (lastPhone) {
+          const draft = getSavedDraft(buildSessionKey(lastPhone, today));
+          if (draft) {
+            setName(draft.participant.name);
+            setAge(String(draft.participant.age));
+            setPhone(draft.participant.displayPhone);
+            setGender(draft.participant.gender);
+          }
+        }
+        setStage('register');
+      } catch (err) {
+        if (!active) return;
+        setLoadError(getFriendlyFirebaseError(err));
+        setStage('register');
+      }
+    }
+    init();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleSubmitQuiz = useCallback(async () => {
+    const activeSession = sessionRef.current;
+    const activeQuestions = questionsRef.current;
+    if (!activeSession || activeQuestions.length === 0) return;
+    if (autoSubmittingRef.current) return;
+    autoSubmittingRef.current = true;
+    setActionError(null);
+    setStage('submitting');
+
+    try {
+      const summary = await submitQuizAttemptAtomic(
+        activeSession,
+        activeQuestions,
+        configRef.current.timezone
+      );
+      setCompletedSummary(summary);
+      setSession(null);
+      setRemainingSeconds(null);
+      setStage('complete');
+    } catch (err) {
+      if (err instanceof Error && err.message === 'ALREADY_COMPLETED_TODAY') {
+        setBlockedPhone(activeSession.participant.displayPhone);
+        setSession(null);
+        setStage('blocked');
+      } else {
+        setActionError(getFriendlyFirebaseError(err));
+        setStage('quiz');
+      }
+    } finally {
+      autoSubmittingRef.current = false;
+    }
+  }, []);
+
+  const moveToQuestion = useCallback((nextIdx: number) => {
+    setSession((prev) => {
+      if (!prev) return prev;
+      const clamped = Math.max(0, Math.min(prev.questionIds.length - 1, nextIdx));
+      const updated: InProgressQuizSession = {
+        ...prev,
+        currentIndex: clamped,
+        questionStartedAtMs: Date.now(),
+      };
+      saveDraft(updated);
+      return updated;
+    });
+  }, []);
+
+  // Countdown timer effect (supports TOTAL and PER_QUESTION)
+  useEffect(() => {
+    if (stage !== 'quiz' || !session || session.timerMode === 'OFF' || session.timerSeconds <= 0) {
+      setRemainingSeconds(null);
+      return;
+    }
+
+    const computeRemaining = (): number => {
+      const now = Date.now();
+      if (session.timerMode === 'TOTAL') {
+        const elapsed = Math.floor((now - session.startedAtMs) / 1000);
+        return Math.max(0, session.timerSeconds - elapsed);
+      }
+      const elapsedQ = Math.floor((now - session.questionStartedAtMs) / 1000);
+      return Math.max(0, session.timerSeconds - elapsedQ);
+    };
+
+    const initial = computeRemaining();
+    setRemainingSeconds(initial);
+
+    if (initial <= 0) {
+      if (session.timerMode === 'TOTAL') {
+        handleSubmitQuiz();
+      } else if (session.currentIndex < questions.length - 1) {
+        moveToQuestion(session.currentIndex + 1);
+      } else {
+        handleSubmitQuiz();
+      }
+      return;
+    }
+
+    const timer = window.setInterval(() => {
+      const left = computeRemaining();
+      setRemainingSeconds(left);
+      if (left <= 0) {
+        window.clearInterval(timer);
+        if (session.timerMode === 'TOTAL') {
+          handleSubmitQuiz();
+        } else if (session.currentIndex < questions.length - 1) {
+          moveToQuestion(session.currentIndex + 1);
+        } else {
+          handleSubmitQuiz();
+        }
+      }
+    }, 1000);
+
+    return () => window.clearInterval(timer);
+  }, [
+    stage,
+    session?.timerMode,
+    session?.timerSeconds,
+    session?.startedAtMs,
+    session?.questionStartedAtMs,
+    session?.currentIndex,
+    questions.length,
+    handleSubmitQuiz,
+    moveToQuestion,
+  ]);
+
+  const validateRegistration = (): ParticipantDetails | null => {
+    const errors: FormErrors = {};
+    const trimmedName = name.trim();
+    const parsedAge = Number(age);
+    const trimmedPhone = phone.trim();
+    const normalizedPhone = normalizePhoneNumber(trimmedPhone);
+
+    if (trimmedName.length < VALIDATION_LIMITS.NAME_MIN) {
+      errors.name = 'Please enter your full name (at least 2 characters).';
+    } else if (trimmedName.length > VALIDATION_LIMITS.NAME_MAX) {
+      errors.name = `Name cannot exceed ${VALIDATION_LIMITS.NAME_MAX} characters.`;
+    }
+
+    if (
+      !age.trim() ||
+      !Number.isInteger(parsedAge) ||
+      parsedAge < VALIDATION_LIMITS.AGE_MIN ||
+      parsedAge > VALIDATION_LIMITS.AGE_MAX
+    ) {
+      errors.age = `Enter a whole number between ${VALIDATION_LIMITS.AGE_MIN} and ${VALIDATION_LIMITS.AGE_MAX}.`;
+    }
+
+    if (!trimmedPhone) {
+      errors.phone = 'Please enter your phone number.';
+    } else if (!isValidNormalizedPhone(normalizedPhone)) {
+      errors.phone = 'Enter a valid 10-digit phone number (e.g., 9876543210 or +91 9876543210).';
+    }
+
+    if (!gender) {
+      errors.gender = 'Please select an option.';
+    }
+
+    setFormErrors(errors);
+    if (Object.keys(errors).length > 0 || !gender) {
+      return null;
+    }
+
+    return {
+      name: trimmedName,
+      age: parsedAge,
+      displayPhone: trimmedPhone.slice(0, VALIDATION_LIMITS.DISPLAY_PHONE_MAX),
+      normalizedPhone,
+      gender,
+    };
+  };
+
+  const handleStart = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setActionError(null);
+    const participant = validateRegistration();
+    if (!participant) return;
+
+    setStarting(true);
+    try {
+      const freshConfig = await getQuizConfig();
+      setConfig(freshConfig);
+      const todayKey = getDateKeyInTimezone(freshConfig.timezone);
+
+      // Step 1: check non-PII attempt lock before starting
+      const locked = await hasAttemptedToday(participant.normalizedPhone, todayKey);
+      if (locked) {
+        setBlockedPhone(participant.displayPhone);
+        setStage('blocked');
+        return;
+      }
+
+      // Step 2: start fresh or resume local draft for exact same questions
+      const result = await startOrResumeQuizSession(participant, freshConfig);
+      setSession(result.session);
+      setQuestions(result.questions);
+      setResumedNotice(result.resumed);
+      setStage('quiz');
+    } catch (err) {
+      setActionError(getFriendlyFirebaseError(err));
+    } finally {
+      setStarting(false);
+    }
+  };
+
+  const handleSelectOption = (canonicalOptionIndex: number) => {
+    setSession((prev) => {
+      if (!prev) return prev;
+      const nextAnswers = [...prev.answers];
+      nextAnswers[prev.currentIndex] = canonicalOptionIndex;
+      const updated: InProgressQuizSession = {
+        ...prev,
+        answers: nextAnswers,
+      };
+      saveDraft(updated);
+      return updated;
+    });
+  };
+
+  const currentQuestion = session ? questions[session.currentIndex] : undefined;
+  const currentOptionOrder = session
+    ? session.optionOrders[session.currentIndex] ?? [0, 1, 2, 3]
+    : [0, 1, 2, 3];
+  const currentSelectedCanonical = session
+    ? session.answers[session.currentIndex] ?? -1
+    : -1;
+  const answeredCount = session
+    ? session.answers.filter((a) => a >= 0).length
+    : 0;
+  const totalCount = questions.length;
+  const progressPercent =
+    session && totalCount > 0
+      ? ((session.currentIndex + 1) / totalCount) * 100
+      : 0;
+
+  return (
+    <div className="min-h-screen bg-[#F6F7F9] flex flex-col">
+      <AppHeader activeRoute="quiz" />
+
+      <main className="flex-1 mx-auto w-full max-w-2xl px-4 py-8 sm:px-6 sm:py-12">
+        {stage === 'loading' && (
+          <div className="flex flex-col items-center justify-center py-24 text-[#6B7280]">
+            <Loader2 className="h-6 w-6 animate-spin text-[#1E3A5F]" aria-hidden="true" />
+            <p className="mt-3 text-sm">Loading today’s quiz…</p>
+          </div>
+        )}
+
+        {stage === 'register' && (
+          <div>
+            <div className="mb-8">
+              <p className="text-xs font-medium text-[#6B7280] tabular-nums">
+                {formatReadableDate(dateKey)}
+                <span className="mx-2" aria-hidden="true">·</span>
+                {config.questionCount} questions
+                {config.timerMode !== 'OFF' && config.timerSeconds > 0 && (
+                  <>
+                    <span className="mx-2" aria-hidden="true">·</span>
+                    {config.timerMode === 'PER_QUESTION'
+                      ? `${config.timerSeconds}s per question`
+                      : `${Math.round(config.timerSeconds / 60)} min total`}
+                  </>
+                )}
+              </p>
+              <h1 className="mt-2 font-serif text-3xl sm:text-4xl font-medium tracking-tight text-[#111827] [text-wrap:balance]">
+                Today’s Daily Quiz
+              </h1>
+              <p className="mt-2.5 text-sm sm:text-base text-[#4B5563] leading-relaxed max-w-[60ch]">
+                Enter your details below to begin. One completed attempt is recorded per phone number each day.
+              </p>
+            </div>
+
+            {(loadError || actionError) && (
+              <StatusBanner
+                tone="error"
+                message={actionError || loadError || ''}
+                className="mb-6"
+              />
+            )}
+
+            <form
+              onSubmit={handleStart}
+              noValidate
+              className="rounded-xl border border-[#E4E7EC] bg-white p-6 sm:p-8"
+            >
+              <div className="space-y-5">
+                <div>
+                  <label
+                    htmlFor="participant-name"
+                    className="block text-sm font-medium text-[#111827]"
+                  >
+                    Full name
+                  </label>
+                  <input
+                    id="participant-name"
+                    type="text"
+                    autoComplete="name"
+                    value={name}
+                    onChange={(e) => {
+                      setName(e.target.value);
+                      if (formErrors.name) setFormErrors((f) => ({ ...f, name: undefined }));
+                    }}
+                    placeholder="e.g., Aarav Sharma"
+                    className={`mt-1.5 block w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm text-[#111827] placeholder:text-[#9CA3AF] transition-colors ${
+                      formErrors.name ? 'border-[#DC2626]' : 'border-[#CBD2DB]'
+                    }`}
+                  />
+                  {formErrors.name && (
+                    <p className="mt-1.5 text-xs text-[#991B1B]">{formErrors.name}</p>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                  <div>
+                    <label
+                      htmlFor="participant-age"
+                      className="block text-sm font-medium text-[#111827]"
+                    >
+                      Age
+                    </label>
+                    <input
+                      id="participant-age"
+                      type="number"
+                      inputMode="numeric"
+                      min={VALIDATION_LIMITS.AGE_MIN}
+                      max={VALIDATION_LIMITS.AGE_MAX}
+                      step={1}
+                      value={age}
+                      onChange={(e) => {
+                        setAge(e.target.value);
+                        if (formErrors.age) setFormErrors((f) => ({ ...f, age: undefined }));
+                      }}
+                      placeholder="e.g., 28"
+                      className={`mt-1.5 block w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm text-[#111827] tabular-nums placeholder:text-[#9CA3AF] transition-colors ${
+                        formErrors.age ? 'border-[#DC2626]' : 'border-[#CBD2DB]'
+                      }`}
+                    />
+                    {formErrors.age && (
+                      <p className="mt-1.5 text-xs text-[#991B1B]">{formErrors.age}</p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="participant-gender"
+                      className="block text-sm font-medium text-[#111827]"
+                    >
+                      Gender
+                    </label>
+                    <select
+                      id="participant-gender"
+                      value={gender}
+                      onChange={(e) => {
+                        setGender(e.target.value as GenderOption);
+                        if (formErrors.gender) setFormErrors((f) => ({ ...f, gender: undefined }));
+                      }}
+                      className={`mt-1.5 block w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm text-[#111827] transition-colors ${
+                        formErrors.gender ? 'border-[#DC2626]' : 'border-[#CBD2DB]'
+                      }`}
+                    >
+                      <option value="">Select gender</option>
+                      {GENDER_OPTIONS.map((opt) => (
+                        <option key={opt} value={opt}>
+                          {opt}
+                        </option>
+                      ))}
+                    </select>
+                    {formErrors.gender && (
+                      <p className="mt-1.5 text-xs text-[#991B1B]">{formErrors.gender}</p>
+                    )}
+                  </div>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="participant-phone"
+                    className="block text-sm font-medium text-[#111827]"
+                  >
+                    Phone number
+                  </label>
+                  <input
+                    id="participant-phone"
+                    type="tel"
+                    autoComplete="tel"
+                    value={phone}
+                    onChange={(e) => {
+                      setPhone(e.target.value);
+                      if (formErrors.phone) setFormErrors((f) => ({ ...f, phone: undefined }));
+                    }}
+                    placeholder="e.g., +91 9876543210"
+                    className={`mt-1.5 block w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm text-[#111827] font-mono tabular-nums placeholder:font-sans placeholder:text-[#9CA3AF] transition-colors ${
+                      formErrors.phone ? 'border-[#DC2626]' : 'border-[#CBD2DB]'
+                    }`}
+                  />
+                  {formErrors.phone ? (
+                    <p className="mt-1.5 text-xs text-[#991B1B]">{formErrors.phone}</p>
+                  ) : (
+                    <p className="mt-1.5 text-xs text-[#6B7280]">
+                      {normalizedPhonePreview && isValidNormalizedPhone(normalizedPhonePreview) ? (
+                        <>
+                          Attempt key:{' '}
+                          <span className="font-mono tabular-nums text-[#4B5563]">
+                            {normalizedPhonePreview}
+                          </span>
+                          {' · '}kept private from other participants.
+                        </>
+                      ) : (
+                        'Spaces, hyphens, and leading +91 are stripped automatically to enforce one attempt per day.'
+                      )}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <div className="mt-7 pt-5 border-t border-[#E4E7EC] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <p className="text-xs text-[#6B7280]">
+                  Your score is shown immediately upon submission.
+                </p>
+                <button
+                  type="submit"
+                  disabled={starting}
+                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-[#1E3A5F] px-6 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#162C47] disabled:opacity-60 whitespace-nowrap"
+                >
+                  {starting ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                      Checking…
+                    </>
+                  ) : (
+                    <>
+                      Start Daily Quiz
+                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
+
+        {stage === 'blocked' && (
+          <div className="rounded-xl border border-[#E4E7EC] bg-white p-8 sm:p-10 text-center">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[#EEF2F7] text-[#1E3A5F]">
+              <CalendarDays className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <h1 className="mt-5 font-serif text-2xl sm:text-3xl font-medium text-[#111827] [text-wrap:balance]">
+              You have already completed today’s quiz
+            </h1>
+            <p className="mt-3 text-sm leading-relaxed text-[#4B5563] max-w-md mx-auto">
+              An attempt for{' '}
+              <span className="font-mono tabular-nums text-[#111827]">
+                {blockedPhone || 'this phone number'}
+              </span>{' '}
+              has already been recorded for{' '}
+              <span className="font-medium text-[#111827]">{formatReadableDate(dateKey)}</span>.
+              Please come back tomorrow for a fresh set of questions.
+            </p>
+            <p className="mt-2 text-xs text-[#6B7280]">
+              Daily reset follows {config.timezone}.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setActionError(null);
+                setStage('register');
+              }}
+              className="mt-7 inline-flex min-h-[42px] items-center justify-center rounded-lg border border-[#CBD2DB] bg-white px-5 py-2 text-sm font-medium text-[#111827] transition-colors hover:bg-[#F0F2F5]"
+            >
+              Use a different phone number
+            </button>
+          </div>
+        )}
+
+        {(stage === 'quiz' || stage === 'submitting') && session && currentQuestion && (
+          <div>
+            {resumedNotice && (
+              <StatusBanner
+                tone="info"
+                message="Resumed your in-progress quiz session with the same questions and saved answers."
+                className="mb-5"
+              />
+            )}
+
+            {actionError && (
+              <StatusBanner tone="error" message={actionError} className="mb-5" />
+            )}
+
+            {/* Progress Header */}
+            <div className="mb-5 flex items-center justify-between gap-4">
+              <div className="text-sm font-medium text-[#111827] tabular-nums">
+                Question {session.currentIndex + 1} of {totalCount}
+                <span className="mx-2 text-[#CBD2DB]" aria-hidden="true">·</span>
+                <span className="font-normal text-[#6B7280]">
+                  {answeredCount} answered
+                </span>
+              </div>
+
+              {remainingSeconds !== null && (
+                <div
+                  className={`inline-flex items-center gap-1.5 font-mono text-sm font-medium tabular-nums ${
+                    remainingSeconds <= 15 ? 'text-[#991B1B]' : 'text-[#1E3A5F]'
+                  }`}
+                  aria-live="polite"
+                >
+                  <Clock className="h-4 w-4" aria-hidden="true" />
+                  <span>{formatCountdown(remainingSeconds)}</span>
+                </div>
+              )}
+            </div>
+
+            <div className="mb-6 h-1.5 w-full overflow-hidden rounded-full bg-[#E4E7EC]">
+              <div
+                className="h-full bg-[#1E3A5F] transition-[width] duration-200"
+                style={{ width: `${progressPercent}%` }}
+              />
+            </div>
+
+            {/* Question Card */}
+            <div className="rounded-xl border border-[#E4E7EC] bg-white p-6 sm:p-8">
+              {(currentQuestion.category || currentQuestion.difficulty) && (
+                <p className="mb-3 text-xs text-[#6B7280]">
+                  {[currentQuestion.category, currentQuestion.difficulty]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </p>
+              )}
+
+              <h2 className="font-serif text-xl sm:text-2xl font-medium leading-snug text-[#111827]">
+                {currentQuestion.text}
+              </h2>
+
+              <div className="mt-6 space-y-3" role="radiogroup" aria-label="Answer options">
+                {currentOptionOrder.map((canonicalIdx, displayIdx) => {
+                  const optionText = currentQuestion.options[canonicalIdx];
+                  const isSelected = currentSelectedCanonical === canonicalIdx;
+                  const letter = String.fromCharCode(65 + displayIdx);
+
+                  return (
+                    <button
+                      key={`${currentQuestion.id}-${canonicalIdx}`}
+                      type="button"
+                      role="radio"
+                      aria-checked={isSelected}
+                      disabled={stage === 'submitting'}
+                      onClick={() => handleSelectOption(canonicalIdx)}
+                      className={`w-full min-h-[52px] flex items-start gap-3.5 rounded-lg border px-4 py-3.5 text-left transition-colors ${
+                        isSelected
+                          ? 'border-[#1E3A5F] bg-[#EEF2F7] text-[#111827]'
+                          : 'border-[#E4E7EC] bg-white text-[#111827] hover:border-[#CBD2DB] hover:bg-[#F9FAFB]'
+                      }`}
+                    >
+                      <span
+                        className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md border font-mono text-xs font-medium ${
+                          isSelected
+                            ? 'border-[#1E3A5F] bg-[#1E3A5F] text-white'
+                            : 'border-[#CBD2DB] bg-white text-[#4B5563]'
+                        }`}
+                      >
+                        {letter}
+                      </span>
+                      <span className="text-sm sm:text-[15px] leading-relaxed">
+                        {optionText}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Navigation Footer */}
+              <div className="mt-8 pt-5 border-t border-[#E4E7EC] flex items-center justify-between gap-4">
+                <button
+                  type="button"
+                  onClick={() => moveToQuestion(session.currentIndex - 1)}
+                  disabled={session.currentIndex === 0 || stage === 'submitting'}
+                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg border border-[#E4E7EC] bg-white px-4 py-2 text-sm font-medium text-[#111827] transition-colors hover:bg-[#F0F2F5] disabled:opacity-40 whitespace-nowrap"
+                >
+                  <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                  Back
+                </button>
+
+                {session.currentIndex < totalCount - 1 ? (
+                  <button
+                    type="button"
+                    onClick={() => moveToQuestion(session.currentIndex + 1)}
+                    disabled={stage === 'submitting'}
+                    className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-[#1E3A5F] px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-[#162C47] disabled:opacity-60 whitespace-nowrap"
+                  >
+                    Next
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleSubmitQuiz}
+                    disabled={stage === 'submitting'}
+                    className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-[#1E3A5F] px-6 py-2 text-sm font-medium text-white transition-colors hover:bg-[#162C47] disabled:opacity-60 whitespace-nowrap"
+                  >
+                    {stage === 'submitting' ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                        Submitting…
+                      </>
+                    ) : (
+                      'Submit Quiz'
+                    )}
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Subtle Question Jumper */}
+            <div className="mt-5 flex flex-wrap items-center gap-1.5" aria-label="Question navigator">
+              {questions.map((q, idx) => {
+                const answered = (session.answers[idx] ?? -1) >= 0;
+                const isCurrent = idx === session.currentIndex;
+                return (
+                  <button
+                    key={q.id}
+                    type="button"
+                    onClick={() => moveToQuestion(idx)}
+                    disabled={stage === 'submitting'}
+                    aria-label={`Go to question ${idx + 1}${answered ? ' (answered)' : ''}`}
+                    className={`h-8 w-8 rounded-md font-mono text-xs tabular-nums transition-colors border ${
+                      isCurrent
+                        ? 'border-[#1E3A5F] bg-[#1E3A5F] text-white'
+                        : answered
+                          ? 'border-[#CBD2DB] bg-[#EEF2F7] text-[#1E3A5F]'
+                          : 'border-[#E4E7EC] bg-white text-[#6B7280] hover:border-[#CBD2DB]'
+                    }`}
+                  >
+                    {idx + 1}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {stage === 'complete' && completedSummary && (
+          <div className="space-y-6">
+            <div className="rounded-xl border border-[#E4E7EC] bg-white p-8 sm:p-10 text-center">
+              <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-[#F0FDF4] text-[#166534]">
+                <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
+              </div>
+              <p className="mt-4 text-xs text-[#6B7280]">
+                {formatReadableDate(completedSummary.dateKey)}
+                <span className="mx-2" aria-hidden="true">·</span>
+                Quiz completed
+              </p>
+              <h1 className="mt-1 font-serif text-3xl font-medium text-[#111827]">
+                Thank you, {completedSummary.participantName}
+              </h1>
+
+              <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-3 border-t border-b border-[#E4E7EC] py-6">
+                <div>
+                  <p className="text-xs text-[#6B7280]">Score</p>
+                  <p className="mt-1 font-mono text-2xl font-semibold text-[#111827] tabular-nums">
+                    {completedSummary.score} / {completedSummary.totalQuestions}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs text-[#6B7280]">Percentage</p>
+                  <p className="mt-1 font-mono text-2xl font-semibold text-[#111827] tabular-nums">
+                    {completedSummary.percentage.toFixed(1)}%
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs text-[#6B7280]">Time taken</p>
+                  <p className="mt-1 font-mono text-2xl font-semibold text-[#111827] tabular-nums">
+                    {formatDuration(completedSummary.durationSeconds)}
+                  </p>
+                </div>
+              </div>
+
+              <p className="mt-6 text-sm text-[#4B5563]">
+                Your response has been recorded. Come back tomorrow ({completedSummary.timezone}) for the next daily quiz.
+              </p>
+            </div>
+
+            {completedSummary.showAnswerReview &&
+              completedSummary.reviewItems &&
+              completedSummary.reviewItems.length > 0 && (
+                <section className="rounded-xl border border-[#E4E7EC] bg-white p-6 sm:p-8">
+                  <h2 className="text-base font-semibold text-[#111827]">
+                    Answer review
+                  </h2>
+                  <p className="mt-1 text-xs text-[#6B7280]">
+                    Your selected answer compared with the correct answer for each question.
+                  </p>
+
+                  <div className="mt-6 divide-y divide-[#E4E7EC]">
+                    {completedSummary.reviewItems.map((item, idx) => (
+                      <div key={item.questionId} className="py-5 first:pt-0 last:pb-0">
+                        <div className="flex items-start justify-between gap-4">
+                          <p className="font-serif text-base text-[#111827] leading-snug">
+                            <span className="mr-2 font-mono text-xs text-[#6B7280] tabular-nums">
+                              {idx + 1}.
+                            </span>
+                            {item.text}
+                          </p>
+                          <span
+                            className={`inline-flex shrink-0 items-center gap-1 text-xs font-medium ${
+                              item.isCorrect ? 'text-[#166534]' : 'text-[#991B1B]'
+                            }`}
+                          >
+                            {item.isCorrect ? (
+                              <>
+                                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                Correct
+                              </>
+                            ) : (
+                              <>
+                                <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                                Incorrect
+                              </>
+                            )}
+                          </span>
+                        </div>
+
+                        <div className="mt-3 space-y-1 text-sm">
+                          <p className="text-[#4B5563]">
+                            Your answer:{' '}
+                            <span className="font-medium text-[#111827]">
+                              {item.selectedIndex >= 0
+                                ? item.options[item.selectedIndex]
+                                : 'Unanswered'}
+                            </span>
+                          </p>
+                          {!item.isCorrect && (
+                            <p className="text-[#166534]">
+                              Correct answer:{' '}
+                              <span className="font-medium">
+                                {item.options[item.correctIndex]}
+                              </span>
+                            </p>
+                          )}
+                          {item.explanation && (
+                            <p className="mt-1.5 text-xs leading-relaxed text-[#6B7280]">
+                              {item.explanation}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}

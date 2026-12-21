@@ -1,0 +1,602 @@
+import { useMemo, useState } from 'react';
+import {
+  ArrowDown,
+  ArrowUp,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  Search,
+  X,
+  XCircle,
+} from 'lucide-react';
+import { GENDER_OPTIONS, type Question, type QuizConfig, type QuizEntry } from '../../types/quiz';
+import {
+  exportEntriesToCsv,
+  formatDuration,
+  formatReadableDate,
+  formatTimeFromTimestamp,
+  getDateKeyInTimezone,
+} from '../../utils/quizUtils';
+
+interface EntriesTabProps {
+  entries: QuizEntry[];
+  questions: Question[];
+  config: QuizConfig;
+}
+
+type SortKey = 'date' | 'score' | 'duration';
+
+const PAGE_SIZE = 15;
+
+export function EntriesTab({ entries, questions, config }: EntriesTabProps) {
+  const [search, setSearch] = useState('');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
+  const [genderFilter, setGenderFilter] = useState<string>('all');
+  const [ageMin, setAgeMin] = useState('');
+  const [ageMax, setAgeMax] = useState('');
+  const [scoreMin, setScoreMin] = useState('');
+  const [scoreMax, setScoreMax] = useState('');
+  const [sortBy, setSortBy] = useState<SortKey>('date');
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
+  const [page, setPage] = useState(1);
+  const [selectedEntry, setSelectedEntry] = useState<QuizEntry | null>(null);
+
+  const todayKey = getDateKeyInTimezone(config.timezone);
+
+  const questionMap = useMemo(
+    () => new Map(questions.map((q) => [q.id, q])),
+    [questions]
+  );
+
+  // KPI metrics across all fetched entries
+  const kpis = useMemo(() => {
+    const total = entries.length;
+    const today = entries.filter((e) => e.dateKey === todayKey).length;
+    if (total === 0) {
+      return { total: 0, today: 0, avgPercent: 0, highest: null as QuizEntry | null };
+    }
+    const sumPercent = entries.reduce((acc, e) => acc + e.percentage, 0);
+    const highest = entries.reduce((best, curr) =>
+      curr.percentage > best.percentage ||
+      (curr.percentage === best.percentage && curr.durationSeconds < best.durationSeconds)
+        ? curr
+        : best
+    );
+    return {
+      total,
+      today,
+      avgPercent: sumPercent / total,
+      highest,
+    };
+  }, [entries, todayKey]);
+
+  const filteredEntries = useMemo(() => {
+    const needle = search.trim().toLowerCase();
+    const minAge = ageMin ? Number(ageMin) : null;
+    const maxAge = ageMax ? Number(ageMax) : null;
+    const minScore = scoreMin ? Number(scoreMin) : null;
+    const maxScore = scoreMax ? Number(scoreMax) : null;
+
+    const list = entries.filter((e) => {
+      if (needle) {
+        const hitName = e.name.toLowerCase().includes(needle);
+        const hitPhone =
+          e.displayPhone.toLowerCase().includes(needle) ||
+          e.normalizedPhone.includes(needle);
+        if (!hitName && !hitPhone) return false;
+      }
+      if (dateFrom && e.dateKey < dateFrom) return false;
+      if (dateTo && e.dateKey > dateTo) return false;
+      if (genderFilter !== 'all' && e.gender !== genderFilter) return false;
+      if (minAge !== null && !Number.isNaN(minAge) && e.age < minAge) return false;
+      if (maxAge !== null && !Number.isNaN(maxAge) && e.age > maxAge) return false;
+      if (minScore !== null && !Number.isNaN(minScore) && e.percentage < minScore) return false;
+      if (maxScore !== null && !Number.isNaN(maxScore) && e.percentage > maxScore) return false;
+      return true;
+    });
+
+    list.sort((a, b) => {
+      let cmp = 0;
+      if (sortBy === 'date') {
+        const aTime = a.submittedAt?.toMillis?.() ?? 0;
+        const bTime = b.submittedAt?.toMillis?.() ?? 0;
+        cmp = aTime !== bTime ? aTime - bTime : a.dateKey.localeCompare(b.dateKey);
+      } else if (sortBy === 'score') {
+        cmp = a.percentage !== b.percentage ? a.percentage - b.percentage : a.score - b.score;
+      } else {
+        cmp = a.durationSeconds - b.durationSeconds;
+      }
+      return sortDir === 'asc' ? cmp : -cmp;
+    });
+
+    return list;
+  }, [entries, search, dateFrom, dateTo, genderFilter, ageMin, ageMax, scoreMin, scoreMax, sortBy, sortDir]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredEntries.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const paginatedRows = filteredEntries.slice(
+    (currentPage - 1) * PAGE_SIZE,
+    currentPage * PAGE_SIZE
+  );
+
+  const toggleSort = (key: SortKey) => {
+    if (sortBy === key) {
+      setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
+    } else {
+      setSortBy(key);
+      setSortDir(key === 'duration' ? 'asc' : 'desc');
+    }
+    setPage(1);
+  };
+
+  const clearFilters = () => {
+    setSearch('');
+    setDateFrom('');
+    setDateTo('');
+    setGenderFilter('all');
+    setAgeMin('');
+    setAgeMax('');
+    setScoreMin('');
+    setScoreMax('');
+    setPage(1);
+  };
+
+  const hasFilters = Boolean(
+    search || dateFrom || dateTo || genderFilter !== 'all' || ageMin || ageMax || scoreMin || scoreMax
+  );
+
+  const SortIcon = ({ col }: { col: SortKey }) => {
+    if (sortBy !== col) return null;
+    return sortDir === 'asc' ? (
+      <ArrowUp className="h-3 w-3 inline ml-1" aria-hidden="true" />
+    ) : (
+      <ArrowDown className="h-3 w-3 inline ml-1" aria-hidden="true" />
+    );
+  };
+
+  return (
+    <div className="space-y-5">
+      {/* KPI Summary Strip */}
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4 rounded-xl border border-[#E4E7EC] bg-white p-5">
+        <div>
+          <p className="text-xs text-[#6B7280]">Total entries</p>
+          <p className="mt-1 font-mono text-2xl font-semibold text-[#111827] tabular-nums">
+            {kpis.total}
+          </p>
+        </div>
+        <div>
+          <p className="text-xs text-[#6B7280]">Today’s entries</p>
+          <p className="mt-1 font-mono text-2xl font-semibold text-[#111827] tabular-nums">
+            {kpis.today}
+          </p>
+        </div>
+        <div>
+          <p className="text-xs text-[#6B7280]">Average score</p>
+          <p className="mt-1 font-mono text-2xl font-semibold text-[#111827] tabular-nums">
+            {kpis.total > 0 ? `${kpis.avgPercent.toFixed(1)}%` : '—'}
+          </p>
+        </div>
+        <div>
+          <p className="text-xs text-[#6B7280]">Highest score</p>
+          <p className="mt-1 font-mono text-2xl font-semibold text-[#111827] tabular-nums">
+            {kpis.highest
+              ? `${kpis.highest.score}/${kpis.highest.totalQuestions}`
+              : '—'}
+          </p>
+          {kpis.highest && (
+            <p className="mt-0.5 truncate text-xs text-[#6B7280]">
+              {kpis.highest.percentage.toFixed(1)}% · {kpis.highest.name}
+            </p>
+          )}
+        </div>
+      </div>
+
+      {/* Filters & Export */}
+      <div className="rounded-xl border border-[#E4E7EC] bg-white p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-base font-semibold text-[#111827]">
+              Participant Entries &amp; Scores
+            </h2>
+            <p className="mt-0.5 text-xs text-[#6B7280] tabular-nums">
+              Showing {filteredEntries.length} of {entries.length} entries. Click any row to inspect answers.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            {hasFilters && (
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="rounded-lg border border-[#E4E7EC] bg-white px-3 py-2 text-xs font-medium text-[#4B5563] hover:bg-[#F0F2F5]"
+              >
+                Reset filters
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() =>
+                exportEntriesToCsv(
+                  filteredEntries,
+                  config.timezone,
+                  `daymark-entries-${todayKey}.csv`
+                )
+              }
+              disabled={filteredEntries.length === 0}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#1E3A5F] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#162C47] disabled:opacity-50 whitespace-nowrap"
+            >
+              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              Export CSV
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6 pt-3 border-t border-[#E4E7EC]">
+          <div className="relative lg:col-span-2">
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B7280]"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
+              placeholder="Search name or phone…"
+              className="w-full rounded-lg border border-[#CBD2DB] bg-white pl-9 pr-3 py-2 text-sm text-[#111827] placeholder:text-[#9CA3AF]"
+            />
+          </div>
+
+          <input
+            type="date"
+            aria-label="Date from"
+            value={dateFrom}
+            onChange={(e) => {
+              setDateFrom(e.target.value);
+              setPage(1);
+            }}
+            className="rounded-lg border border-[#CBD2DB] bg-white px-3 py-2 text-xs text-[#111827]"
+          />
+
+          <input
+            type="date"
+            aria-label="Date to"
+            value={dateTo}
+            onChange={(e) => {
+              setDateTo(e.target.value);
+              setPage(1);
+            }}
+            className="rounded-lg border border-[#CBD2DB] bg-white px-3 py-2 text-xs text-[#111827]"
+          />
+
+          <select
+            aria-label="Filter by gender"
+            value={genderFilter}
+            onChange={(e) => {
+              setGenderFilter(e.target.value);
+              setPage(1);
+            }}
+            className="rounded-lg border border-[#CBD2DB] bg-white px-3 py-2 text-xs text-[#111827]"
+          >
+            <option value="all">All genders</option>
+            {GENDER_OPTIONS.map((g) => (
+              <option key={g} value={g}>
+                {g}
+              </option>
+            ))}
+          </select>
+
+          <div className="flex items-center gap-1.5">
+            <input
+              type="number"
+              aria-label="Minimum age"
+              placeholder="Age ≥"
+              value={ageMin}
+              onChange={(e) => {
+                setAgeMin(e.target.value);
+                setPage(1);
+              }}
+              className="w-1/2 rounded-lg border border-[#CBD2DB] bg-white px-2.5 py-2 text-xs tabular-nums text-[#111827]"
+            />
+            <input
+              type="number"
+              aria-label="Maximum age"
+              placeholder="≤"
+              value={ageMax}
+              onChange={(e) => {
+                setAgeMax(e.target.value);
+                setPage(1);
+              }}
+              className="w-1/2 rounded-lg border border-[#CBD2DB] bg-white px-2.5 py-2 text-xs tabular-nums text-[#111827]"
+            />
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-1.5 text-xs text-[#6B7280]">
+            <span>Score %:</span>
+            <input
+              type="number"
+              aria-label="Minimum score percentage"
+              placeholder="Min"
+              min={0}
+              max={100}
+              value={scoreMin}
+              onChange={(e) => {
+                setScoreMin(e.target.value);
+                setPage(1);
+              }}
+              className="w-20 rounded-lg border border-[#CBD2DB] bg-white px-2.5 py-1.5 text-xs tabular-nums text-[#111827]"
+            />
+            <span>to</span>
+            <input
+              type="number"
+              aria-label="Maximum score percentage"
+              placeholder="Max"
+              min={0}
+              max={100}
+              value={scoreMax}
+              onChange={(e) => {
+                setScoreMax(e.target.value);
+                setPage(1);
+              }}
+              className="w-20 rounded-lg border border-[#CBD2DB] bg-white px-2.5 py-1.5 text-xs tabular-nums text-[#111827]"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Data Table */}
+      <div className="rounded-xl border border-[#E4E7EC] bg-white overflow-hidden">
+        {paginatedRows.length === 0 ? (
+          <div className="px-6 py-16 text-center">
+            <p className="text-sm font-medium text-[#111827]">
+              {entries.length === 0 ? 'No participant entries yet' : 'No matching entries'}
+            </p>
+            <p className="mt-1 text-xs text-[#6B7280]">
+              {entries.length === 0
+                ? 'Entries will appear here as soon as participants submit the daily quiz.'
+                : 'Adjust or clear your filters to view other submissions.'}
+            </p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[920px] text-left border-collapse">
+              <thead>
+                <tr className="border-b border-[#E4E7EC] bg-[#F9FAFB] text-xs font-medium text-[#4B5563]">
+                  <th className="px-4 py-3">
+                    <button
+                      type="button"
+                      onClick={() => toggleSort('date')}
+                      className="hover:text-[#111827] whitespace-nowrap"
+                    >
+                      Date <SortIcon col="date" />
+                    </button>
+                  </th>
+                  <th className="px-4 py-3 whitespace-nowrap">Time</th>
+                  <th className="px-4 py-3 whitespace-nowrap">Name</th>
+                  <th className="px-4 py-3 text-right whitespace-nowrap">Age</th>
+                  <th className="px-4 py-3 whitespace-nowrap">Phone</th>
+                  <th className="px-4 py-3 whitespace-nowrap">Gender</th>
+                  <th className="px-4 py-3 text-right">
+                    <button
+                      type="button"
+                      onClick={() => toggleSort('score')}
+                      className="hover:text-[#111827] whitespace-nowrap"
+                    >
+                      Score <SortIcon col="score" />
+                    </button>
+                  </th>
+                  <th className="px-4 py-3 text-right whitespace-nowrap">%</th>
+                  <th className="px-4 py-3 text-right">
+                    <button
+                      type="button"
+                      onClick={() => toggleSort('duration')}
+                      className="hover:text-[#111827] whitespace-nowrap"
+                    >
+                      Time taken <SortIcon col="duration" />
+                    </button>
+                  </th>
+                  <th className="px-4 py-3 whitespace-nowrap">Mode</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#E4E7EC] text-sm">
+                {paginatedRows.map((entry) => (
+                  <tr
+                    key={entry.id}
+                    onClick={() => setSelectedEntry(entry)}
+                    className="h-11 cursor-pointer transition-colors hover:bg-[#F9FAFB]"
+                  >
+                    <td className="px-4 py-2.5 font-mono text-xs text-[#4B5563] tabular-nums whitespace-nowrap">
+                      {entry.dateKey}
+                    </td>
+                    <td className="px-4 py-2.5 font-mono text-xs text-[#6B7280] tabular-nums whitespace-nowrap">
+                      {formatTimeFromTimestamp(entry.submittedAt, config.timezone)}
+                    </td>
+                    <td className="px-4 py-2.5 font-medium text-[#111827] whitespace-nowrap">
+                      {entry.name}
+                    </td>
+                    <td className="px-4 py-2.5 text-right font-mono text-xs text-[#4B5563] tabular-nums">
+                      {entry.age}
+                    </td>
+                    <td className="px-4 py-2.5 font-mono text-xs text-[#4B5563] tabular-nums whitespace-nowrap">
+                      {entry.displayPhone}
+                    </td>
+                    <td className="px-4 py-2.5 text-xs text-[#4B5563] whitespace-nowrap">
+                      {entry.gender}
+                    </td>
+                    <td className="px-4 py-2.5 text-right font-mono text-xs font-medium text-[#111827] tabular-nums whitespace-nowrap">
+                      {entry.score} / {entry.totalQuestions}
+                    </td>
+                    <td className="px-4 py-2.5 text-right font-mono text-xs text-[#4B5563] tabular-nums whitespace-nowrap">
+                      {entry.percentage.toFixed(1)}%
+                    </td>
+                    <td className="px-4 py-2.5 text-right font-mono text-xs text-[#4B5563] tabular-nums whitespace-nowrap">
+                      {formatDuration(entry.durationSeconds)}
+                    </td>
+                    <td className="px-4 py-2.5 text-xs text-[#6B7280] whitespace-nowrap">
+                      {entry.distributionMode === 'SAME_FOR_ALL' ? 'Same set' : 'Random'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {/* Pagination */}
+        {filteredEntries.length > PAGE_SIZE && (
+          <div className="flex items-center justify-between border-t border-[#E4E7EC] px-4 py-3 text-xs text-[#4B5563]">
+            <span className="tabular-nums">
+              Page {currentPage} of {totalPages}
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={currentPage <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                className="inline-flex items-center gap-1 rounded-md border border-[#E4E7EC] bg-white px-2.5 py-1.5 hover:bg-[#F0F2F5] disabled:opacity-40"
+              >
+                <ChevronLeft className="h-3.5 w-3.5" />
+                Prev
+              </button>
+              <button
+                type="button"
+                disabled={currentPage >= totalPages}
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                className="inline-flex items-center gap-1 rounded-md border border-[#E4E7EC] bg-white px-2.5 py-1.5 hover:bg-[#F0F2F5] disabled:opacity-40"
+              >
+                Next
+                <ChevronRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Entry Detail Drawer */}
+      {selectedEntry && (
+        <div
+          className="fixed inset-0 z-50 flex justify-end bg-black/25 backdrop-blur-[1px]"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Participant entry details"
+        >
+          <div className="h-full w-full max-w-xl overflow-y-auto border-l border-[#E4E7EC] bg-white p-6">
+            <div className="flex items-start justify-between gap-4 border-b border-[#E4E7EC] pb-4">
+              <div>
+                <p className="text-xs text-[#6B7280] tabular-nums">
+                  {formatReadableDate(selectedEntry.dateKey)}
+                  <span className="mx-1.5" aria-hidden="true">·</span>
+                  {formatTimeFromTimestamp(selectedEntry.submittedAt, config.timezone)}
+                </p>
+                <h3 className="mt-1 text-lg font-semibold text-[#111827]">
+                  {selectedEntry.name}
+                </h3>
+                <p className="mt-0.5 text-xs text-[#4B5563] tabular-nums">
+                  Age {selectedEntry.age}
+                  <span className="mx-1.5" aria-hidden="true">·</span>
+                  {selectedEntry.gender}
+                  <span className="mx-1.5" aria-hidden="true">·</span>
+                  <span className="font-mono">{selectedEntry.displayPhone}</span>
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedEntry(null)}
+                aria-label="Close drawer"
+                className="rounded-md p-1.5 text-[#6B7280] hover:bg-[#F0F2F5]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-3 gap-4 border-b border-[#E4E7EC] py-5">
+              <div>
+                <p className="text-xs text-[#6B7280]">Score</p>
+                <p className="mt-1 font-mono text-xl font-semibold text-[#111827] tabular-nums">
+                  {selectedEntry.score} / {selectedEntry.totalQuestions}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-[#6B7280]">Percentage</p>
+                <p className="mt-1 font-mono text-xl font-semibold text-[#111827] tabular-nums">
+                  {selectedEntry.percentage.toFixed(1)}%
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-[#6B7280]">Duration</p>
+                <p className="mt-1 font-mono text-xl font-semibold text-[#111827] tabular-nums">
+                  {formatDuration(selectedEntry.durationSeconds)}
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-5">
+              <h4 className="text-sm font-semibold text-[#111827]">
+                Assigned questions &amp; answers
+              </h4>
+              <div className="mt-4 divide-y divide-[#E4E7EC]">
+                {selectedEntry.questionIds.map((qId, idx) => {
+                  const q = questionMap.get(qId);
+                  const chosen = selectedEntry.answers[idx] ?? -1;
+                  const isCorrect = q ? chosen === q.correctIndex : false;
+
+                  return (
+                    <div key={`${qId}-${idx}`} className="py-4 first:pt-0">
+                      <div className="flex items-start justify-between gap-3">
+                        <p className="text-sm font-medium text-[#111827] leading-snug">
+                          <span className="mr-1.5 font-mono text-xs text-[#6B7280] tabular-nums">
+                            {idx + 1}.
+                          </span>
+                          {q ? q.text : `Question removed (${qId})`}
+                        </p>
+                        {q && (
+                          <span
+                            className={`inline-flex shrink-0 items-center gap-1 text-xs font-medium ${
+                              isCorrect ? 'text-[#166534]' : 'text-[#991B1B]'
+                            }`}
+                          >
+                            {isCorrect ? (
+                              <>
+                                <CheckCircle2 className="h-3.5 w-3.5" />
+                                Right
+                              </>
+                            ) : (
+                              <>
+                                <XCircle className="h-3.5 w-3.5" />
+                                Wrong
+                              </>
+                            )}
+                          </span>
+                        )}
+                      </div>
+                      {q && (
+                        <div className="mt-2 space-y-1 text-xs">
+                          <p className="text-[#4B5563]">
+                            Selected:{' '}
+                            <span className="font-medium text-[#111827]">
+                              {chosen >= 0 ? q.options[chosen] : 'Unanswered'}
+                            </span>
+                          </p>
+                          {!isCorrect && (
+                            <p className="text-[#166534]">
+                              Correct: <span className="font-medium">{q.options[q.correctIndex]}</span>
+                            </p>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
