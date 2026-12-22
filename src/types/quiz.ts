@@ -2,18 +2,12 @@ import type { Timestamp } from 'firebase/firestore';
 
 export type DistributionMode = 'SAME_FOR_ALL' | 'RANDOM_PER_USER';
 export type TimerMode = 'OFF' | 'PER_QUESTION' | 'TOTAL';
-export type GenderOption =
-  | 'Male'
-  | 'Female'
-  | 'Non-binary / Other'
-  | 'Prefer not to say';
+export type GenderOption = 'Male' | 'Female';
 export type DifficultyLevel = 'Easy' | 'Medium' | 'Hard';
 
 export const GENDER_OPTIONS: readonly GenderOption[] = [
   'Male',
   'Female',
-  'Non-binary / Other',
-  'Prefer not to say',
 ] as const;
 
 export const DIFFICULTY_OPTIONS: readonly DifficultyLevel[] = [

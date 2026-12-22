@@ -1,3 +1,4 @@
+import * as XLSX from 'xlsx';
 import {
   DIFFICULTY_OPTIONS,
   VALIDATION_LIMITS,
@@ -181,7 +182,9 @@ export function exportEntriesToCsv(
     ...rows.map((row) => row.map(escapeCsvCell).join(',')),
   ].join('\r\n');
 
-  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const blob = new Blob([`\uFEFF${csvContent}`], {
+    type: 'text/csv;charset=utf-8;',
+  });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.setAttribute('href', url);
@@ -240,6 +243,212 @@ export function validateQuestionInput(input: Partial<QuestionInput>): string | n
 export interface BulkImportParseResult {
   questions: QuestionInput[];
   errors: string[];
+  totalRows: number;
+}
+
+function parseBooleanActive(raw: unknown): boolean {
+  if (raw === false || raw === 0) return false;
+  const str = String(raw ?? '').trim().toLowerCase();
+  if (str === 'false' || str === '0' || str === 'no') return false;
+  return true;
+}
+
+function parseCorrectIndex(raw: unknown): number {
+  const str = String(raw ?? '').trim();
+  if (!str) return Number.NaN;
+  const num = Number(str);
+  return Number.isInteger(num) ? num : Number.NaN;
+}
+
+function parseTabularQuestions(
+  headerRow: unknown[],
+  dataRows: unknown[][],
+  sourceLabel: string
+): BulkImportParseResult {
+  const errors: string[] = [];
+  const questions: QuestionInput[] = [];
+  const header = headerRow.map((h) => String(h ?? '').toLowerCase().trim());
+  const colIndex = (name: string) => header.indexOf(name.toLowerCase());
+
+  const requiredCols = [
+    'text',
+    'optiona',
+    'optionb',
+    'optionc',
+    'optiond',
+    'correctindex',
+  ];
+  const missing = requiredCols.filter((c) => colIndex(c) === -1);
+  if (missing.length > 0) {
+    return {
+      questions: [],
+      totalRows: dataRows.length,
+      errors: [
+        `Missing required ${sourceLabel} columns: ${missing.join(', ')}. Expected: text, optionA, optionB, optionC, optionD, correctIndex, category, difficulty, explanation, isActive.`,
+      ],
+    };
+  }
+
+  dataRows.forEach((row, idx) => {
+    const rowNum = idx + 2;
+    const rawDiff =
+      colIndex('difficulty') !== -1
+        ? String(row[colIndex('difficulty')] ?? '').trim()
+        : '';
+    const rawCategory =
+      colIndex('category') !== -1
+        ? String(row[colIndex('category')] ?? '').trim()
+        : '';
+    const rawExplanation =
+      colIndex('explanation') !== -1
+        ? String(row[colIndex('explanation')] ?? '').trim()
+        : '';
+    const rawActive =
+      colIndex('isactive') !== -1 ? row[colIndex('isactive')] : undefined;
+
+    const candidate: QuestionInput = {
+      text: String(row[colIndex('text')] ?? '').trim(),
+      options: [
+        String(row[colIndex('optiona')] ?? '').trim(),
+        String(row[colIndex('optionb')] ?? '').trim(),
+        String(row[colIndex('optionc')] ?? '').trim(),
+        String(row[colIndex('optiond')] ?? '').trim(),
+      ],
+      correctIndex: parseCorrectIndex(row[colIndex('correctindex')]),
+      category: rawCategory || undefined,
+      difficulty: rawDiff ? (rawDiff as DifficultyLevel) : undefined,
+      explanation: rawExplanation || undefined,
+      isActive: rawActive === undefined ? true : parseBooleanActive(rawActive),
+    };
+
+    const err = validateQuestionInput(candidate);
+    if (err) {
+      errors.push(`Row ${rowNum}: ${err}`);
+    } else {
+      questions.push(candidate);
+    }
+  });
+
+  return { questions, errors, totalRows: dataRows.length };
+}
+
+export function parseQuestionsExcel(buffer: ArrayBuffer): BulkImportParseResult {
+  let workbook: XLSX.WorkBook;
+  try {
+    workbook = XLSX.read(buffer, { type: 'array' });
+  } catch {
+    return {
+      questions: [],
+      totalRows: 0,
+      errors: ['Unable to read the Excel file. Please upload a valid .xlsx or .xls file.'],
+    };
+  }
+
+  const targetSheetName =
+    workbook.SheetNames.find((n) => n.trim().toLowerCase() === 'questions') ??
+    workbook.SheetNames[0];
+
+  if (!targetSheetName) {
+    return {
+      questions: [],
+      totalRows: 0,
+      errors: ['The Excel workbook does not contain any sheets.'],
+    };
+  }
+
+  const sheet = workbook.Sheets[targetSheetName];
+  const rows = XLSX.utils.sheet_to_json<unknown[]>(sheet, {
+    header: 1,
+    defval: '',
+    blankrows: false,
+  });
+
+  const nonEmptyRows = rows.filter(
+    (r) => Array.isArray(r) && r.some((cell) => String(cell ?? '').trim() !== '')
+  );
+
+  if (nonEmptyRows.length < 2) {
+    return {
+      questions: [],
+      totalRows: 0,
+      errors: [
+        'Excel sheet must include a header row and at least one question row. Download the template to see the required format.',
+      ],
+    };
+  }
+
+  return parseTabularQuestions(nonEmptyRows[0], nonEmptyRows.slice(1), 'Excel');
+}
+
+export function downloadQuestionImportTemplate(): void {
+  const wb = XLSX.utils.book_new();
+
+  const questionHeaders = [
+    'text',
+    'optionA',
+    'optionB',
+    'optionC',
+    'optionD',
+    'correctIndex',
+    'category',
+    'difficulty',
+    'explanation',
+    'isActive',
+  ];
+
+  const exampleRow = [
+    'Which river is considered the holiest in Vedic tradition?',
+    'Ganga',
+    'Nile',
+    'Amazon',
+    'Thames',
+    0,
+    'General Knowledge',
+    'Easy',
+    'The Ganga holds deep spiritual significance in Vedic tradition.',
+    true,
+  ];
+
+  const questionsSheet = XLSX.utils.aoa_to_sheet([questionHeaders, exampleRow]);
+  questionsSheet['!cols'] = [
+    { wch: 48 },
+    { wch: 20 },
+    { wch: 20 },
+    { wch: 20 },
+    { wch: 20 },
+    { wch: 14 },
+    { wch: 20 },
+    { wch: 12 },
+    { wch: 48 },
+    { wch: 10 },
+  ];
+  XLSX.utils.book_append_sheet(wb, questionsSheet, 'Questions');
+
+  const instructionsRows = [
+    ['Column', 'Required', 'Allowed Values / Format', 'Details & Limits', 'Example'],
+    ['text', 'Yes', 'Plain text', '5 to 500 characters. The question prompt.', exampleRow[0]],
+    ['optionA', 'Yes', 'Plain text', '1 to 240 characters. Choice A (index 0).', exampleRow[1]],
+    ['optionB', 'Yes', 'Plain text', '1 to 240 characters. Choice B (index 1).', exampleRow[2]],
+    ['optionC', 'Yes', 'Plain text', '1 to 240 characters. Choice C (index 2).', exampleRow[3]],
+    ['optionD', 'Yes', 'Plain text', '1 to 240 characters. Choice D (index 3).', exampleRow[4]],
+    ['correctIndex', 'Yes', '0, 1, 2, or 3', '0 = optionA, 1 = optionB, 2 = optionC, 3 = optionD.', 0],
+    ['category', 'No', 'Plain text', 'Max 80 characters. Topic grouping.', exampleRow[6]],
+    ['difficulty', 'No', 'Easy, Medium, or Hard', 'Optional difficulty label.', exampleRow[7]],
+    ['explanation', 'No', 'Plain text', 'Max 500 characters. Shown when answer review is enabled.', exampleRow[8]],
+    ['isActive', 'No', 'true or false (or 1 / 0)', 'Optional. Defaults to true if left blank.', true],
+  ];
+
+  const instructionsSheet = XLSX.utils.aoa_to_sheet(instructionsRows);
+  instructionsSheet['!cols'] = [
+    { wch: 14 },
+    { wch: 10 },
+    { wch: 24 },
+    { wch: 52 },
+    { wch: 44 },
+  ];
+  XLSX.utils.book_append_sheet(wb, instructionsSheet, 'Instructions');
+
+  XLSX.writeFile(wb, 'daymark-questions-template.xlsx');
 }
 
 function parseCsvLine(line: string): string[] {
@@ -280,7 +489,7 @@ export function parseQuestionsImport(
   const trimmed = content.trim();
 
   if (!trimmed) {
-    return { questions: [], errors: ['The uploaded file is empty.'] };
+    return { questions: [], totalRows: 0, errors: ['The uploaded file is empty.'] };
   }
 
   const isJson = fileName.toLowerCase().endsWith('.json') || trimmed.startsWith('[');
@@ -292,12 +501,14 @@ export function parseQuestionsImport(
     } catch {
       return {
         questions: [],
+        totalRows: 0,
         errors: ['Invalid JSON syntax. Provide an array of question objects.'],
       };
     }
     if (!Array.isArray(parsed)) {
       return {
         questions: [],
+        totalRows: 0,
         errors: ['JSON root must be an array of question objects.'],
       };
     }
@@ -316,7 +527,7 @@ export function parseQuestionsImport(
             String(item.optionC ?? '').trim(),
             String(item.optionD ?? '').trim(),
           ];
-      const correctIndex = Number(item.correctIndex);
+      const correctIndex = parseCorrectIndex(item.correctIndex);
       const difficultyRaw =
         typeof item.difficulty === 'string' && item.difficulty.trim()
           ? (item.difficulty.trim() as DifficultyLevel)
@@ -339,7 +550,7 @@ export function parseQuestionsImport(
           typeof item.explanation === 'string' && item.explanation.trim()
             ? item.explanation.trim()
             : undefined,
-        isActive: item.isActive === undefined ? true : Boolean(item.isActive),
+        isActive: item.isActive === undefined ? true : parseBooleanActive(item.isActive),
       };
       const err = validateQuestionInput(candidate);
       if (err) {
@@ -348,7 +559,7 @@ export function parseQuestionsImport(
         questions.push(candidate);
       }
     });
-    return { questions, errors };
+    return { questions, errors, totalRows: parsed.length };
   }
 
   // CSV format: text,optionA,optionB,optionC,optionD,correctIndex,category,difficulty,explanation,isActive
@@ -359,71 +570,14 @@ export function parseQuestionsImport(
   if (lines.length < 2) {
     return {
       questions: [],
+      totalRows: 0,
       errors: [
         'CSV must include a header row and at least one data row (text,optionA,optionB,optionC,optionD,correctIndex,category,difficulty,explanation,isActive).',
       ],
     };
   }
 
-  const header = parseCsvLine(lines[0]).map((h) => h.toLowerCase().trim());
-  const colIndex = (name: string) => header.indexOf(name.toLowerCase());
-
-  const requiredCols = [
-    'text',
-    'optiona',
-    'optionb',
-    'optionc',
-    'optiond',
-    'correctindex',
-  ];
-  const missing = requiredCols.filter((c) => colIndex(c) === -1);
-  if (missing.length > 0) {
-    return {
-      questions: [],
-      errors: [
-        `Missing required CSV columns: ${missing.join(', ')}. Expected: text,optionA,optionB,optionC,optionD,correctIndex,category,difficulty,explanation,isActive.`,
-      ],
-    };
-  }
-
-  for (let i = 1; i < lines.length; i++) {
-    const row = parseCsvLine(lines[i]);
-    const rowNum = i + 1;
-    const rawDiff =
-      colIndex('difficulty') !== -1 ? row[colIndex('difficulty')]?.trim() : '';
-    const rawActive =
-      colIndex('isactive') !== -1
-        ? row[colIndex('isactive')]?.trim().toLowerCase()
-        : '';
-
-    const candidate: QuestionInput = {
-      text: (row[colIndex('text')] ?? '').trim(),
-      options: [
-        (row[colIndex('optiona')] ?? '').trim(),
-        (row[colIndex('optionb')] ?? '').trim(),
-        (row[colIndex('optionc')] ?? '').trim(),
-        (row[colIndex('optiond')] ?? '').trim(),
-      ],
-      correctIndex: Number(row[colIndex('correctindex')]),
-      category:
-        colIndex('category') !== -1 && row[colIndex('category')]?.trim()
-          ? row[colIndex('category')].trim()
-          : undefined,
-      difficulty: rawDiff ? (rawDiff as DifficultyLevel) : undefined,
-      explanation:
-        colIndex('explanation') !== -1 && row[colIndex('explanation')]?.trim()
-          ? row[colIndex('explanation')].trim()
-          : undefined,
-      isActive: rawActive === 'false' || rawActive === '0' ? false : true,
-    };
-
-    const err = validateQuestionInput(candidate);
-    if (err) {
-      errors.push(`Row ${rowNum}: ${err}`);
-    } else {
-      questions.push(candidate);
-    }
-  }
-
-  return { questions, errors };
+  const headerRow = parseCsvLine(lines[0]);
+  const dataRows = lines.slice(1).map((line) => parseCsvLine(line));
+  return parseTabularQuestions(headerRow, dataRows, 'CSV');
 }

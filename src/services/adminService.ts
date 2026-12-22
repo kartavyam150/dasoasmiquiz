@@ -157,6 +157,27 @@ export async function deleteQuestion(questionId: string): Promise<void> {
   }
 }
 
+export async function bulkDeleteQuestions(questionIds: string[]): Promise<number> {
+  if (questionIds.length === 0) return 0;
+  const CHUNK_SIZE = 400;
+  let deleted = 0;
+
+  for (let i = 0; i < questionIds.length; i += CHUNK_SIZE) {
+    const slice = questionIds.slice(i, i + CHUNK_SIZE);
+    const batch = writeBatch(db);
+    for (const id of slice) {
+      batch.delete(doc(db, 'questions', id));
+    }
+    try {
+      await batch.commit();
+      deleted += slice.length;
+    } catch (error) {
+      handleFirestoreError(error, OperationType.DELETE, 'questions');
+    }
+  }
+  return deleted;
+}
+
 export async function bulkImportQuestions(questions: QuestionInput[]): Promise<number> {
   if (questions.length === 0) return 0;
   const CHUNK_SIZE = 400;
@@ -229,6 +250,15 @@ export async function getDailySetByDate(dateKey: string): Promise<DailySet | nul
     return snap.exists() ? (snap.data() as DailySet) : null;
   } catch (error) {
     handleFirestoreError(error, OperationType.GET, path);
+  }
+}
+
+export async function deleteDailySet(dateKey: string): Promise<void> {
+  const path = `dailySets/${dateKey}`;
+  try {
+    await deleteDoc(doc(db, 'dailySets', dateKey));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
   }
 }
 

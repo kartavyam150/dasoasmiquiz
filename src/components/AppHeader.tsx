@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 
 interface AppHeaderProps {
-  activeRoute: 'quiz' | 'admin' | 'login';
+  activeRoute: 'quiz' | 'about' | 'admin' | 'login';
   onAction?: () => void;
   actionLabel?: string;
 }
@@ -9,7 +9,7 @@ interface AppHeaderProps {
 export function AppHeader({ activeRoute, onAction, actionLabel }: AppHeaderProps) {
   return (
     <header className="sticky top-0 z-30 h-14 border-b border-[#E4E7EC] bg-white/95 backdrop-blur-sm">
-      <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-8 px-4 sm:px-6">
+      <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-4 sm:gap-8 px-4 sm:px-6">
         <Link
           to="/"
           className="text-base font-semibold tracking-tight text-[#111827] whitespace-nowrap shrink-0"
@@ -19,7 +19,7 @@ export function AppHeader({ activeRoute, onAction, actionLabel }: AppHeaderProps
 
         <nav
           aria-label="Primary navigation"
-          className="hidden sm:flex items-center gap-6 text-sm text-[#4B5563]"
+          className="flex items-center gap-4 sm:gap-6 text-xs sm:text-sm text-[#4B5563]"
         >
           <Link
             to="/"
@@ -28,6 +28,14 @@ export function AppHeader({ activeRoute, onAction, actionLabel }: AppHeaderProps
             }`}
           >
             Daily Quiz
+          </Link>
+          <Link
+            to="/about"
+            className={`whitespace-nowrap shrink-0 transition-colors hover:text-[#111827] ${
+              activeRoute === 'about' ? 'font-medium text-[#111827]' : ''
+            }`}
+          >
+            About
           </Link>
           <Link
             to="/admin"
@@ -41,7 +49,7 @@ export function AppHeader({ activeRoute, onAction, actionLabel }: AppHeaderProps
           </Link>
         </nav>
 
-        <div className="flex items-center shrink-0">
+        <div className={`${onAction && actionLabel ? 'flex' : 'hidden sm:flex'} items-center shrink-0`}>
           {onAction && actionLabel ? (
             <button
               type="button"
@@ -50,7 +58,7 @@ export function AppHeader({ activeRoute, onAction, actionLabel }: AppHeaderProps
             >
               {actionLabel}
             </button>
-          ) : activeRoute === 'quiz' ? (
+          ) : activeRoute === 'quiz' || activeRoute === 'about' ? (
             <Link
               to="/admin"
               className="rounded-lg border border-[#E4E7EC] bg-white px-4 py-2 text-xs font-medium text-[#111827] transition-colors hover:bg-[#F0F2F5] whitespace-nowrap shrink-0"

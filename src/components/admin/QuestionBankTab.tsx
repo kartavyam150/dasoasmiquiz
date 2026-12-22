@@ -1,6 +1,8 @@
 import { useMemo, useRef, useState } from 'react';
 import {
   Database,
+  Download,
+  FileSpreadsheet,
   Loader2,
   Pencil,
   Plus,
@@ -13,6 +15,7 @@ import { ConfirmDialog } from '../ConfirmDialog';
 import { StatusBanner } from '../StatusBanner';
 import { getFriendlyFirebaseError } from '../../lib/firebase';
 import {
+  bulkDeleteQuestions,
   bulkImportQuestions,
   createQuestion,
   deleteQuestion,
@@ -27,6 +30,8 @@ import {
   type QuestionInput,
 } from '../../types/quiz';
 import {
+  downloadQuestionImportTemplate,
+  parseQuestionsExcel,
   parseQuestionsImport,
   validateQuestionInput,
 } from '../../utils/quizUtils';
@@ -63,9 +68,15 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  // Delete confirmation
+  // Delete confirmation (single & bulk)
   const [deleteTarget, setDeleteTarget] = useState<Question | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [bulkDeleteTarget, setBulkDeleteTarget] = useState<{
+    ids: string[];
+    label: string;
+  } | null>(null);
+  const [bulkDeleting, setBulkDeleting] = useState(false);
 
   // Seeding 60 sample questions
   const [seedConfirmOpen, setSeedConfirmOpen] = useState(false);
@@ -74,6 +85,7 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
   // Bulk import state
   const [importOpen, setImportOpen] = useState(false);
   const [importFileName, setImportFileName] = useState('');
+  const [importTotalRows, setImportTotalRows] = useState(0);
   const [importPreview, setImportPreview] = useState<QuestionInput[]>([]);
   const [importErrors, setImportErrors] = useState<string[]>([]);
   const [importing, setImporting] = useState(false);
@@ -106,6 +118,49 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
     () => questions.filter((q) => q.isActive).length,
     [questions]
   );
+
+  const sampleQuestions = useMemo(
+    () => questions.filter((q) => q.text.trim().startsWith('[Sample]')),
+    [questions]
+  );
+
+  const validSelectedIds = useMemo(() => {
+    const existing = new Set(questions.map((q) => q.id));
+    return Array.from(selectedIds).filter((id) => existing.has(id));
+  }, [questions, selectedIds]);
+
+  const allFilteredSelected =
+    filteredQuestions.length > 0 &&
+    filteredQuestions.every((q) => selectedIds.has(q.id));
+
+  const importActiveCount = useMemo(
+    () => importPreview.filter((q) => q.isActive).length,
+    [importPreview]
+  );
+
+  const toggleSelectOne = (id: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
+  };
+
+  const toggleSelectAllFiltered = () => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (allFilteredSelected) {
+        for (const q of filteredQuestions) next.delete(q.id);
+      } else {
+        for (const q of filteredQuestions) next.add(q.id);
+      }
+      return next;
+    });
+  };
 
   const openAddModal = () => {
     setEditingQuestion(null);
@@ -172,6 +227,11 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
     setFeedback(null);
     try {
       await deleteQuestion(deleteTarget.id);
+      setSelectedIds((prev) => {
+        const next = new Set(prev);
+        next.delete(deleteTarget.id);
+        return next;
+      });
       setDeleteTarget(null);
       setFeedback({ tone: 'success', message: 'Question deleted.' });
       await onRefresh();
@@ -179,6 +239,31 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
       setFeedback({ tone: 'error', message: getFriendlyFirebaseError(error) });
     } finally {
       setDeleting(false);
+    }
+  };
+
+  const handleConfirmBulkDelete = async () => {
+    if (!bulkDeleteTarget || bulkDeleteTarget.ids.length === 0) return;
+    setBulkDeleting(true);
+    setFeedback(null);
+    try {
+      const count = await bulkDeleteQuestions(bulkDeleteTarget.ids);
+      setSelectedIds((prev) => {
+        const next = new Set(prev);
+        for (const id of bulkDeleteTarget.ids) next.delete(id);
+        return next;
+      });
+      setBulkDeleteTarget(null);
+      setFeedback({
+        tone: 'success',
+        message: `Deleted ${count} ${count === 1 ? 'question' : 'questions'}.`,
+      });
+      await onRefresh();
+    } catch (error) {
+      setBulkDeleteTarget(null);
+      setFeedback({ tone: 'error', message: getFriendlyFirebaseError(error) });
+    } finally {
+      setBulkDeleting(false);
     }
   };
 
@@ -205,14 +290,31 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
     const file = e.target.files?.[0];
     if (!file) return;
     setImportFileName(file.name);
+    const lowerName = file.name.toLowerCase();
+    const isExcel = lowerName.endsWith('.xlsx') || lowerName.endsWith('.xls');
+
     const reader = new FileReader();
     reader.onload = () => {
-      const content = String(reader.result ?? '');
-      const parsed = parseQuestionsImport(content, file.name);
-      setImportPreview(parsed.questions);
-      setImportErrors(parsed.errors);
+      if (isExcel) {
+        const buffer = reader.result as ArrayBuffer;
+        const parsed = parseQuestionsExcel(buffer);
+        setImportTotalRows(parsed.totalRows);
+        setImportPreview(parsed.questions);
+        setImportErrors(parsed.errors);
+      } else {
+        const content = String(reader.result ?? '');
+        const parsed = parseQuestionsImport(content, file.name);
+        setImportTotalRows(parsed.totalRows);
+        setImportPreview(parsed.questions);
+        setImportErrors(parsed.errors);
+      }
     };
-    reader.readAsText(file);
+
+    if (isExcel) {
+      reader.readAsArrayBuffer(file);
+    } else {
+      reader.readAsText(file);
+    }
   };
 
   const handleCommitImport = async () => {
@@ -223,6 +325,7 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
       const count = await bulkImportQuestions(importPreview);
       setImportOpen(false);
       setImportFileName('');
+      setImportTotalRows(0);
       setImportPreview([]);
       setImportErrors([]);
       if (fileInputRef.current) fileInputRef.current.value = '';
@@ -259,6 +362,21 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {sampleQuestions.length > 0 && (
+              <button
+                type="button"
+                onClick={() =>
+                  setBulkDeleteTarget({
+                    ids: sampleQuestions.map((q) => q.id),
+                    label: `all ${sampleQuestions.length} [Sample] questions`,
+                  })
+                }
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2 text-xs font-medium text-[#991B1B] hover:bg-[#FEE2E2] whitespace-nowrap"
+              >
+                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                Delete Sample Questions ({sampleQuestions.length})
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setSeedConfirmOpen(true)}
@@ -271,6 +389,7 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
               type="button"
               onClick={() => {
                 setImportFileName('');
+                setImportTotalRows(0);
                 setImportPreview([]);
                 setImportErrors([]);
                 setImportOpen(true);
@@ -351,7 +470,7 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
             </p>
             <p className="mt-1 text-xs text-[#6B7280]">
               {questions.length === 0
-                ? 'Add a question manually, import a CSV/JSON file, or load the 60 sample questions to get started.'
+                ? 'Add a question manually, import an Excel/CSV/JSON file, or load the 60 sample questions to get started.'
                 : 'Try adjusting your search or filter selection.'}
             </p>
             {questions.length === 0 && (
@@ -366,59 +485,118 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
             )}
           </div>
         ) : (
-          <div className="divide-y divide-[#E4E7EC]">
-            {filteredQuestions.map((q) => (
-              <div
-                key={q.id}
-                className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-start sm:justify-between hover:bg-[#F9FAFB] transition-colors"
-              >
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium text-[#111827] leading-snug">
-                    {q.text}
-                  </p>
-                  <p className="mt-1.5 text-xs text-[#6B7280]">
-                    {[
-                      q.category,
-                      q.difficulty,
-                      `Answer: ${String.fromCharCode(65 + q.correctIndex)}. ${q.options[q.correctIndex]}`,
-                      q.isActive ? 'Active' : 'Inactive',
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </p>
-                </div>
+          <div>
+            {/* Selection Toolbar */}
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E4E7EC] bg-[#F9FAFB] px-5 py-2.5">
+              <label className="inline-flex items-center gap-2.5 text-xs font-medium text-[#4B5563] cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={allFilteredSelected}
+                  onChange={toggleSelectAllFiltered}
+                  aria-label="Select all visible questions"
+                  className="h-4 w-4 rounded border-[#CBD2DB] accent-[#1E3A5F]"
+                />
+                <span>
+                  {validSelectedIds.length > 0
+                    ? `${validSelectedIds.length} selected`
+                    : `Select all (${filteredQuestions.length})`}
+                </span>
+              </label>
 
-                <div className="flex items-center gap-2 shrink-0">
+              {validSelectedIds.length > 0 && (
+                <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => handleToggleActive(q)}
-                    className={`rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
-                      q.isActive
-                        ? 'border-[#CBD2DB] bg-white text-[#111827] hover:bg-[#F0F2F5]'
-                        : 'border-[#E4E7EC] bg-[#F0F2F5] text-[#4B5563] hover:bg-[#E4E7EC]'
+                    onClick={() => setSelectedIds(new Set())}
+                    className="rounded-md border border-[#E4E7EC] bg-white px-2.5 py-1 text-xs font-medium text-[#4B5563] hover:bg-[#F0F2F5]"
+                  >
+                    Clear
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setBulkDeleteTarget({
+                        ids: validSelectedIds,
+                        label: `${validSelectedIds.length} selected ${validSelectedIds.length === 1 ? 'question' : 'questions'}`,
+                      })
+                    }
+                    className="inline-flex items-center gap-1.5 rounded-md bg-[#991B1B] px-3 py-1 text-xs font-medium text-white hover:bg-[#7F1D1D]"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    Delete Selected ({validSelectedIds.length})
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <div className="divide-y divide-[#E4E7EC]">
+              {filteredQuestions.map((q) => {
+                const isSelected = selectedIds.has(q.id);
+                return (
+                  <div
+                    key={q.id}
+                    className={`flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-start sm:justify-between transition-colors ${
+                      isSelected ? 'bg-[#EEF2F7]/50' : 'hover:bg-[#F9FAFB]'
                     }`}
                   >
-                    {q.isActive ? 'Disable' : 'Enable'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => openEditModal(q)}
-                    aria-label="Edit question"
-                    className="rounded-md border border-[#E4E7EC] bg-white p-1.5 text-[#4B5563] hover:bg-[#F0F2F5] hover:text-[#111827]"
-                  >
-                    <Pencil className="h-3.5 w-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setDeleteTarget(q)}
-                    aria-label="Delete question"
-                    className="rounded-md border border-[#E4E7EC] bg-white p-1.5 text-[#6B7280] hover:border-[#FECACA] hover:bg-[#FEF2F2] hover:text-[#991B1B]"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              </div>
-            ))}
+                    <div className="flex items-start gap-3 min-w-0 flex-1">
+                      <input
+                        type="checkbox"
+                        checked={isSelected}
+                        onChange={() => toggleSelectOne(q.id)}
+                        aria-label={`Select question: ${q.text}`}
+                        className="mt-0.5 h-4 w-4 shrink-0 rounded border-[#CBD2DB] accent-[#1E3A5F]"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-medium text-[#111827] leading-snug">
+                          {q.text}
+                        </p>
+                        <p className="mt-1.5 text-xs text-[#6B7280]">
+                          {[
+                            q.category,
+                            q.difficulty,
+                            `Answer: ${String.fromCharCode(65 + q.correctIndex)}. ${q.options[q.correctIndex]}`,
+                            q.isActive ? 'Active' : 'Inactive',
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0 pl-7 sm:pl-0">
+                      <button
+                        type="button"
+                        onClick={() => handleToggleActive(q)}
+                        className={`rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
+                          q.isActive
+                            ? 'border-[#CBD2DB] bg-white text-[#111827] hover:bg-[#F0F2F5]'
+                            : 'border-[#E4E7EC] bg-[#F0F2F5] text-[#4B5563] hover:bg-[#E4E7EC]'
+                        }`}
+                      >
+                        {q.isActive ? 'Disable' : 'Enable'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openEditModal(q)}
+                        aria-label="Edit question"
+                        className="rounded-md border border-[#E4E7EC] bg-white p-1.5 text-[#4B5563] hover:bg-[#F0F2F5] hover:text-[#111827]"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDeleteTarget(q)}
+                        aria-label="Delete question"
+                        className="rounded-md border border-[#E4E7EC] bg-white p-1.5 text-[#6B7280] hover:border-[#FECACA] hover:bg-[#FEF2F2] hover:text-[#991B1B]"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         )}
       </div>
@@ -600,7 +778,7 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
           <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-xl border border-[#E4E7EC] bg-white p-6">
             <div className="flex items-center justify-between gap-4 pb-4 border-b border-[#E4E7EC]">
               <h2 id="bulk-import-title" className="text-base font-semibold text-[#111827]">
-                Bulk Import Questions (JSON or CSV)
+                Bulk Import Questions (Excel, CSV, or JSON)
               </h2>
               <button
                 type="button"
@@ -614,18 +792,33 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
 
             <div className="mt-4 space-y-4">
               <div className="rounded-lg border border-[#E4E7EC] bg-[#F6F7F9] p-4 text-xs leading-relaxed text-[#4B5563]">
-                <p className="font-medium text-[#111827]">Supported formats</p>
-                <p className="mt-1">
-                  <strong>JSON:</strong> Array of objects with{' '}
-                  <code className="font-mono text-[#111827]">
-                    text, options (4 strings), correctIndex (0-3), category?, difficulty?, explanation?, isActive?
-                  </code>
-                </p>
-                <p className="mt-1">
-                  <strong>CSV header:</strong>{' '}
-                  <code className="font-mono text-[#111827]">
-                    text,optionA,optionB,optionC,optionD,correctIndex,category,difficulty,explanation,isActive
-                  </code>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium text-[#111827]">Supported formats</p>
+                    <p className="mt-1">
+                      <strong>Excel (.xlsx / .xls) &amp; CSV columns:</strong>{' '}
+                      <code className="font-mono text-[#111827]">
+                        text, optionA, optionB, optionC, optionD, correctIndex, category, difficulty, explanation, isActive
+                      </code>
+                    </p>
+                    <p className="mt-1">
+                      <strong>JSON:</strong> Array of objects with{' '}
+                      <code className="font-mono text-[#111827]">
+                        text, options (4 strings), correctIndex (0-3), category?, difficulty?, explanation?, isActive?
+                      </code>
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={downloadQuestionImportTemplate}
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[#CBD2DB] bg-white px-3 py-2 text-xs font-medium text-[#111827] hover:bg-[#F0F2F5] whitespace-nowrap"
+                  >
+                    <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                    Download Template
+                  </button>
+                </div>
+                <p className="mt-2 text-[#6B7280]">
+                  The Excel template includes one example question and an <span className="font-medium text-[#111827]">Instructions</span> sheet detailing every column.
                 </p>
               </div>
 
@@ -633,16 +826,56 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
                 <input
                   ref={fileInputRef}
                   type="file"
-                  accept=".json,.csv,application/json,text/csv"
+                  accept=".xlsx,.xls,.csv,.json,application/json,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
                   onChange={handleFileChange}
                   className="block w-full text-sm text-[#4B5563] file:mr-4 file:rounded-lg file:border file:border-[#CBD2DB] file:bg-white file:px-4 file:py-2 file:text-xs file:font-medium file:text-[#111827] hover:file:bg-[#F0F2F5]"
                 />
-                {importFileName && (
-                  <p className="mt-2 text-xs text-[#6B7280]">
-                    Selected: <span className="font-medium text-[#111827]">{importFileName}</span>
-                  </p>
-                )}
               </div>
+
+              {/* Upload Overview Card */}
+              {importFileName && (
+                <div className="rounded-xl border border-[#E4E7EC] bg-white p-4">
+                  <div className="flex items-center gap-2 text-xs text-[#4B5563]">
+                    <FileSpreadsheet className="h-4 w-4 shrink-0 text-[#1E3A5F]" aria-hidden="true" />
+                    <span className="truncate font-medium text-[#111827]">{importFileName}</span>
+                  </div>
+                  <div className="mt-3 grid grid-cols-3 gap-3 border-t border-[#E4E7EC] pt-3">
+                    <div>
+                      <p className="text-[11px] text-[#6B7280]">Rows detected</p>
+                      <p className="mt-0.5 font-mono text-lg font-semibold text-[#111827] tabular-nums">
+                        {importTotalRows}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[11px] text-[#6B7280]">Will be added</p>
+                      <p
+                        className={`mt-0.5 font-mono text-lg font-semibold tabular-nums ${
+                          importPreview.length > 0 ? 'text-[#166534]' : 'text-[#6B7280]'
+                        }`}
+                      >
+                        {importPreview.length}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[11px] text-[#6B7280]">Issues</p>
+                      <p
+                        className={`mt-0.5 font-mono text-lg font-semibold tabular-nums ${
+                          importErrors.length > 0 ? 'text-[#991B1B]' : 'text-[#111827]'
+                        }`}
+                      >
+                        {importErrors.length}
+                      </p>
+                    </div>
+                  </div>
+                  {importPreview.length > 0 && (
+                    <p className="mt-3 border-t border-[#E4E7EC] pt-2.5 text-xs text-[#6B7280] tabular-nums">
+                      {importActiveCount} active · {importPreview.length - importActiveCount} inactive
+                      <span className="mx-1.5" aria-hidden="true">·</span>
+                      First: <span className="text-[#111827]">“{importPreview[0].text}”</span>
+                    </p>
+                  )}
+                </div>
+              )}
 
               {importErrors.length > 0 && (
                 <div className="rounded-lg border border-[#FECACA] bg-[#FEF2F2] p-4 text-xs text-[#991B1B]">
@@ -654,17 +887,6 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
                       <li key={idx}>{err}</li>
                     ))}
                   </ul>
-                </div>
-              )}
-
-              {importPreview.length > 0 && (
-                <div className="rounded-lg border border-[#BBF7D0] bg-[#F0FDF4] p-4 text-xs text-[#166534]">
-                  <p className="font-semibold">
-                    {importPreview.length} valid {importPreview.length === 1 ? 'question' : 'questions'} ready to import.
-                  </p>
-                  <p className="mt-1 text-[#166534]/90">
-                    First item: “{importPreview[0].text}”
-                  </p>
                 </div>
               )}
 
@@ -700,6 +922,17 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
         busy={deleting}
         onConfirm={handleConfirmDelete}
         onCancel={() => setDeleteTarget(null)}
+      />
+
+      <ConfirmDialog
+        open={Boolean(bulkDeleteTarget)}
+        title={`Delete ${bulkDeleteTarget?.label ?? 'questions'}?`}
+        description="This permanently removes the selected questions from your bank. Past participant entries retain their stored question IDs."
+        confirmLabel={bulkDeleteTarget ? `Delete ${bulkDeleteTarget.ids.length}` : 'Delete'}
+        destructive
+        busy={bulkDeleting}
+        onConfirm={handleConfirmBulkDelete}
+        onCancel={() => setBulkDeleteTarget(null)}
       />
 
       <ConfirmDialog
