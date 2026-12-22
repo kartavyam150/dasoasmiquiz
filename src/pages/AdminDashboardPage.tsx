@@ -210,6 +210,7 @@ export function AdminDashboardPage({ authState }: AdminDashboardPageProps) {
                 questions={questions}
                 config={config}
                 initialDateKey={inspectDateKey}
+                onRefresh={() => loadAll(false)}
               />
             )}
           </>

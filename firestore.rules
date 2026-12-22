@@ -200,7 +200,7 @@ service cloud.firestore {
         && data.displayPhone.size() >= 7
         && data.displayPhone.size() <= 24
         && data.gender is string
-        && data.gender in ['Male', 'Female', 'Non-binary / Other', 'Prefer not to say']
+        && data.gender in ['Male', 'Female']
         && data.totalQuestions is int
         && data.totalQuestions >= 1
         && data.totalQuestions <= 20

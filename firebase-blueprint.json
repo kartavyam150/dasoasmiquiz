@@ -196,7 +196,7 @@
         },
         "gender": {
           "type": "string",
-          "enum": ["Male", "Female", "Non-binary / Other", "Prefer not to say"],
+          "enum": ["Male", "Female"],
           "description": "Participant gender selection."
         },
         "score": {

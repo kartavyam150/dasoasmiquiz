@@ -197,10 +197,10 @@ export function AdminLoginPage({ authState }: AdminLoginPageProps) {
                 </button>
               </form>
 
-              <p className="mt-5 text-xs leading-relaxed text-[#6B7280]">
+              {/* <p className="mt-5 text-xs leading-relaxed text-[#6B7280]">
                 Access requires Email/Password authentication enabled in Firebase Console and an authorized{' '}
                 <code className="font-mono text-[#111827]">admins/{'{uid}'}</code> document.
-              </p>
+              </p> */}
             </div>
           )}
         </div>

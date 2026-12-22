@@ -109,7 +109,11 @@ export function QuizPage() {
             setName(draft.participant.name);
             setAge(String(draft.participant.age));
             setPhone(draft.participant.displayPhone);
-            setGender(draft.participant.gender);
+            setGender(
+              GENDER_OPTIONS.includes(draft.participant.gender)
+                ? draft.participant.gender
+                : ''
+            );
           }
         }
         setStage('register');
@@ -631,7 +635,7 @@ export function QuizPage() {
                 </p>
               )}
 
-              <h2 className="font-serif text-xl sm:text-2xl font-medium leading-snug text-[#111827]">
+              <h2 className="font-serif text-xl sm:text-2xl font-medium leading-relaxed text-[#111827]">
                 {currentQuestion.text}
               </h2>
 
