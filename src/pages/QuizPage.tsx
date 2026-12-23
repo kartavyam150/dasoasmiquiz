@@ -304,7 +304,7 @@ export function QuizPage() {
     if (!trimmedPhone) {
       errors.phone = 'Please enter your phone number.';
     } else if (!isValidNormalizedPhone(normalizedPhone)) {
-      errors.phone = 'Enter a valid 10-digit phone number (e.g., 9876543210 or +91 9876543210).';
+      errors.phone = 'Please use a valid 10-digit phone number (starting with 6–9).';
     }
 
     if (!gender) {
@@ -539,19 +539,26 @@ export function QuizPage() {
                   <input
                     id="participant-phone"
                     type="tel"
+                    inputMode="numeric"
                     autoComplete="tel"
                     value={phone}
                     onChange={(e) => {
-                      setPhone(e.target.value);
+                      const digitsOnly = normalizePhoneNumber(e.target.value).slice(0, 10);
+                      setPhone(digitsOnly);
                       if (formErrors.phone) setFormErrors((f) => ({ ...f, phone: undefined }));
                     }}
-                    placeholder="e.g., +91 9876543210"
+                    placeholder="e.g., 9876543210"
                     className={`mt-1.5 block w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm text-[#111827] font-mono tabular-nums placeholder:font-sans placeholder:text-[#9CA3AF] transition-colors ${
                       formErrors.phone ? 'border-[#DC2626]' : 'border-[#CBD2DB]'
                     }`}
                   />
                   {formErrors.phone ? (
                     <p className="mt-1.5 text-xs text-[#991B1B]">{formErrors.phone}</p>
+                  ) : normalizedPhonePreview.length === 10 &&
+                    !isValidNormalizedPhone(normalizedPhonePreview) ? (
+                    <p className="mt-1.5 text-xs text-[#991B1B]">
+                      Please use a valid 10-digit phone number (starting with 6–9).
+                    </p>
                   ) : (
                     <p className="mt-1.5 text-xs text-[#6B7280]">
                       {normalizedPhonePreview && isValidNormalizedPhone(normalizedPhonePreview) ? (
@@ -563,7 +570,7 @@ export function QuizPage() {
                           {' · '}kept private from other participants.
                         </>
                       ) : (
-                        'Spaces, hyphens, and leading +91 are stripped automatically to enforce one attempt per day.'
+                        'Enter your 10-digit mobile number (digits only, starting with 6–9).'
                       )}
                     </p>
                   )}

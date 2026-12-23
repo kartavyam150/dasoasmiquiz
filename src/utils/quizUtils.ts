@@ -32,11 +32,19 @@ export function normalizePhoneNumber(raw: string): string {
 }
 
 export function isValidNormalizedPhone(digits: string): boolean {
-  return (
-    digits.length >= VALIDATION_LIMITS.PHONE_DIGITS_MIN &&
-    digits.length <= VALIDATION_LIMITS.PHONE_DIGITS_MAX &&
-    VALIDATION_LIMITS.PHONE_DIGITS_PATTERN.test(digits)
-  );
+  // Exactly 10 digits starting with 6, 7, 8, or 9
+  if (!/^[6-9][0-9]{9}$/.test(digits)) {
+    return false;
+  }
+  // Reject repeated-digit dummy numbers (e.g., 6666666666, 9999999999)
+  if (/^(\d)\1{9}$/.test(digits)) {
+    return false;
+  }
+  // Reject obvious sequential dummy numbers
+  if (digits === '0123456789' || digits === '1234567890') {
+    return false;
+  }
+  return true;
 }
 
 /**
