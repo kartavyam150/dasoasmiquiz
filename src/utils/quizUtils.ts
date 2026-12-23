@@ -3,6 +3,7 @@ import {
   DIFFICULTY_OPTIONS,
   VALIDATION_LIMITS,
   type DifficultyLevel,
+  type Question,
   type QuestionInput,
   type QuizEntry,
 } from '../types/quiz';
@@ -449,6 +450,55 @@ export function downloadQuestionImportTemplate(): void {
   XLSX.utils.book_append_sheet(wb, instructionsSheet, 'Instructions');
 
   XLSX.writeFile(wb, 'dasoasmi-questions-template.xlsx');
+}
+
+export function exportQuestionsToExcel(
+  questions: Question[],
+  filename: string = 'dasoasmi-question-bank.xlsx'
+): void {
+  const wb = XLSX.utils.book_new();
+
+  const headers = [
+    'text',
+    'optionA',
+    'optionB',
+    'optionC',
+    'optionD',
+    'correctIndex',
+    'category',
+    'difficulty',
+    'explanation',
+    'isActive',
+  ];
+
+  const rows = questions.map((q) => [
+    q.text,
+    q.options[0] ?? '',
+    q.options[1] ?? '',
+    q.options[2] ?? '',
+    q.options[3] ?? '',
+    q.correctIndex,
+    q.category ?? '',
+    q.difficulty ?? '',
+    q.explanation ?? '',
+    q.isActive,
+  ]);
+
+  const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+  ws['!cols'] = [
+    { wch: 48 },
+    { wch: 22 },
+    { wch: 22 },
+    { wch: 22 },
+    { wch: 22 },
+    { wch: 14 },
+    { wch: 20 },
+    { wch: 12 },
+    { wch: 48 },
+    { wch: 10 },
+  ];
+  XLSX.utils.book_append_sheet(wb, ws, 'Questions');
+  XLSX.writeFile(wb, filename);
 }
 
 function parseCsvLine(line: string): string[] {

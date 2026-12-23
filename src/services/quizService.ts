@@ -13,12 +13,14 @@ import {
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import {
   DEFAULT_QUIZ_CONFIG,
+  DEFAULT_WHATSAPP_CONFIG,
   type CompletedQuizSummary,
   type DailySet,
   type InProgressQuizSession,
   type ParticipantDetails,
   type Question,
   type QuizConfig,
+  type WhatsappConfig,
 } from '../types/quiz';
 import {
   getDateKeyInTimezone,
@@ -109,6 +111,29 @@ function recordSeenQuestions(
     localStorage.setItem(getSeenStorageKey(normalizedPhone), JSON.stringify(updated));
   } catch {
     // Ignore storage errors safely
+  }
+}
+
+export async function getWhatsappConfig(): Promise<WhatsappConfig> {
+  try {
+    const snap = await getDoc(doc(db, 'settings', 'whatsappConfig'));
+    if (!snap.exists()) {
+      return { ...DEFAULT_WHATSAPP_CONFIG };
+    }
+    const data = snap.data() as Partial<WhatsappConfig>;
+    return {
+      groupUrl:
+        typeof data.groupUrl === 'string'
+          ? data.groupUrl.trim()
+          : DEFAULT_WHATSAPP_CONFIG.groupUrl,
+      enabled:
+        typeof data.enabled === 'boolean'
+          ? data.enabled
+          : DEFAULT_WHATSAPP_CONFIG.enabled,
+      updatedAt: data.updatedAt ?? null,
+    };
+  } catch {
+    return { ...DEFAULT_WHATSAPP_CONFIG };
   }
 }
 

@@ -88,6 +88,16 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidWhatsappConfig(data) {
+      return data.keys().hasAll(['groupUrl', 'enabled', 'updatedAt'])
+        && data.keys().hasOnly(['groupUrl', 'enabled', 'updatedAt'])
+        && data.groupUrl is string
+        && data.groupUrl.size() <= 300
+        && (data.groupUrl == '' || data.groupUrl.matches('^https://.+'))
+        && data.enabled is bool
+        && data.updatedAt is timestamp;
+    }
+
     function isValidQuestion(data) {
       return data.keys().hasAll([
           'text',
@@ -239,29 +249,40 @@ service cloud.firestore {
       allow create, update, delete: if false;
     }
 
-    // settings/quizConfig: public get, admin-only write
+    // settings/quizConfig & settings/whatsappConfig: public get, admin-only write
     match /settings/{docId} {
       allow get: if isValidId(docId);
       allow list: if isAdmin();
       allow create: if isAdmin()
-        && docId == 'quizConfig'
-        && isValidQuizConfig(incoming())
-        && incoming().updatedAt == request.time;
-      allow update: if isValidQuizConfig(incoming())
-        && isAdmin()
-        && docId == 'quizConfig'
         && incoming().updatedAt == request.time
-        && incoming().diff(existing()).affectedKeys().hasOnly([
-          'questionCount',
-          'distributionMode',
-          'shuffleQuestions',
-          'shuffleOptions',
-          'showAnswerReview',
-          'timerMode',
-          'timerSeconds',
-          'timezone',
-          'updatedAt'
-        ]);
+        && (
+          (docId == 'quizConfig' && isValidQuizConfig(incoming()))
+          || (docId == 'whatsappConfig' && isValidWhatsappConfig(incoming()))
+        );
+      allow update: if isAdmin()
+        && incoming().updatedAt == request.time
+        && (
+          (docId == 'quizConfig'
+            && isValidQuizConfig(incoming())
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'questionCount',
+              'distributionMode',
+              'shuffleQuestions',
+              'shuffleOptions',
+              'showAnswerReview',
+              'timerMode',
+              'timerSeconds',
+              'timezone',
+              'updatedAt'
+            ]))
+          || (docId == 'whatsappConfig'
+            && isValidWhatsappConfig(incoming())
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'groupUrl',
+              'enabled',
+              'updatedAt'
+            ]))
+        );
       allow delete: if false;
     }
 

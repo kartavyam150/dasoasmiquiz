@@ -155,3 +155,22 @@
 - **`index.html` & `src/index.css`**: Added `Noto Sans Devanagari` and `Noto Serif Devanagari` Google Fonts fallbacks.
 - **`src/utils/quizUtils.ts`**: Prepended UTF-8 BOM (`\uFEFF`) to `exportEntriesToCsv` for clean rendering in Windows Excel.
 - **`src/pages/QuizPage.tsx` & `src/components/admin/DailySetsTab.tsx`**: Relaxed question heading line-height to `leading-relaxed` so Devanagari vowel marks display cleanly.
+
+---
+
+## Backlog / Planned for Later
+
+### 9. KPI Dashboard & Leaderboard (To Be Designed Later)
+- **Daily Leaderboard:** View rankings for each individual day (score % descending, duration ascending).
+- **Top of Each Day:** Support **multiple toppers** when participants tie for the highest score.
+- **All-Time Top Scorers:** Track overall top performers across days (supporting ties / multiple toppers).
+- **Additional Admin KPIs:** To be finalized with the user before designing the dashboard.
+- **Privacy Requirement:** Any public leaderboard must use a separate non-PII collection (never expose phone numbers, age, or gender from `entries`).
+
+### 10. Completed in Follow-Up Pass (2026-12-23)
+- **Share Score (WhatsApp + Copy):** Added in `src/pages/QuizPage.tsx` with automatic **Leaderboard Topper** badge & tag when `score === totalQuestions`.
+- **`vercel.json` SPA Rewrite:** Added so `/about`, `/admin`, and `/poster` resolve properly on refresh/direct visits on Vercel.
+- **QR Poster:** Kept existing QR image since old URL redirects to `https://dasoasmiquiz.vercel.app/`.
+- **Admin Convenience (Point 3):** Delete entry + attempt lock (`EntriesTab.tsx` / `adminService.ts`), Export Question Bank to Excel (`quizUtils.ts` / `QuestionBankTab.tsx`), and Question Bank pagination (`15` per page).
+- **Small Cleanups (Point 4):** Replaced `__dirname` with `import.meta.dirname` in `vite.config.ts` and protected `/poster` via `ProtectedRoute` in `src/App.tsx`.
+- **Safety Polish:** Upgraded `ConfirmDialog.tsx` destructive buttons to **press-and-hold (1.5s)** to delete.

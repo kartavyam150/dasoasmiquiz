@@ -63,6 +63,20 @@ export interface QuizConfig {
   updatedAt?: Timestamp | Date | null;
 }
 
+export const DEFAULT_WHATSAPP_GROUP_URL =
+  'https://chat.whatsapp.com/F8BalmaJ1FF54Uzybvrtpb';
+
+export interface WhatsappConfig {
+  groupUrl: string;
+  enabled: boolean;
+  updatedAt?: Timestamp | Date | null;
+}
+
+export const DEFAULT_WHATSAPP_CONFIG: WhatsappConfig = {
+  groupUrl: DEFAULT_WHATSAPP_GROUP_URL,
+  enabled: true,
+};
+
 export const DEFAULT_QUIZ_CONFIG: QuizConfig = {
   questionCount: 15,
   distributionMode: 'SAME_FOR_ALL',

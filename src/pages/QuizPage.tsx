@@ -3,9 +3,15 @@ import {
   ArrowLeft,
   ArrowRight,
   CalendarDays,
+  Check,
   CheckCircle2,
   Clock,
+  Copy,
+  ExternalLink,
   Loader2,
+  MessageCircle,
+  Share2,
+  Trophy,
   XCircle,
 } from 'lucide-react';
 import { AppHeader } from '../components/AppHeader';
@@ -16,6 +22,7 @@ import {
   getLastUsedPhone,
   getQuizConfig,
   getSavedDraft,
+  getWhatsappConfig,
   hasAttemptedToday,
   saveDraft,
   startOrResumeQuizSession,
@@ -23,6 +30,7 @@ import {
 } from '../services/quizService';
 import {
   DEFAULT_QUIZ_CONFIG,
+  DEFAULT_WHATSAPP_CONFIG,
   GENDER_OPTIONS,
   VALIDATION_LIMITS,
   type CompletedQuizSummary,
@@ -31,6 +39,7 @@ import {
   type ParticipantDetails,
   type Question,
   type QuizConfig,
+  type WhatsappConfig,
 } from '../types/quiz';
 import {
   formatCountdown,
@@ -52,6 +61,9 @@ interface FormErrors {
 
 export function QuizPage() {
   const [config, setConfig] = useState<QuizConfig>(DEFAULT_QUIZ_CONFIG);
+  const [whatsappConfig, setWhatsappConfig] = useState<WhatsappConfig>(
+    DEFAULT_WHATSAPP_CONFIG
+  );
   const [stage, setStage] = useState<Stage>('loading');
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -74,6 +86,34 @@ export function QuizPage() {
   const [completedSummary, setCompletedSummary] =
     useState<CompletedQuizSummary | null>(null);
   const [blockedPhone, setBlockedPhone] = useState<string>('');
+  const [copiedScore, setCopiedScore] = useState(false);
+
+  const isFullScore =
+    completedSummary !== null &&
+    completedSummary.totalQuestions > 0 &&
+    completedSummary.score === completedSummary.totalQuestions;
+
+  const shareText = useMemo(() => {
+    if (!completedSummary) return '';
+    const pct = Number.isInteger(completedSummary.percentage)
+      ? `${completedSummary.percentage}`
+      : completedSummary.percentage.toFixed(1);
+    const body = isFullScore
+      ? `I just took today's Dasoasmi Daily Quiz and scored a perfect ${completedSummary.score}/${completedSummary.totalQuestions} (${pct}%) - Leaderboard Topper!`
+      : `I just took today's Dasoasmi Daily Quiz and scored ${completedSummary.score}/${completedSummary.totalQuestions} (${pct}%).`;
+    return `Hare Krishna!\n${body}\n\nTry today's quiz here:\nhttps://dasoasmiquiz.vercel.app/`;
+  }, [completedSummary, isFullScore]);
+
+  const handleCopyScore = async () => {
+    if (!shareText) return;
+    try {
+      await navigator.clipboard.writeText(shareText);
+      setCopiedScore(true);
+      window.setTimeout(() => setCopiedScore(false), 2000);
+    } catch {
+      // Clipboard unavailable
+    }
+  };
 
   const autoSubmittingRef = useRef(false);
   const sessionRef = useRef<InProgressQuizSession | null>(null);
@@ -98,9 +138,13 @@ export function QuizPage() {
     let active = true;
     async function init() {
       try {
-        const cfg = await getQuizConfig();
+        const [cfg, waCfg] = await Promise.all([
+          getQuizConfig(),
+          getWhatsappConfig(),
+        ]);
         if (!active) return;
         setConfig(cfg);
+        setWhatsappConfig(waCfg);
         const today = getDateKeyInTimezone(cfg.timezone);
         const lastPhone = getLastUsedPhone();
         if (lastPhone) {
@@ -348,7 +392,11 @@ export function QuizPage() {
     <div className="min-h-screen bg-[#F6F7F9] flex flex-col">
       <AppHeader activeRoute="quiz" />
 
-      <main className="flex-1 mx-auto w-full max-w-2xl px-4 py-8 sm:px-6 sm:py-12">
+      <main
+        className={`flex-1 mx-auto w-full max-w-2xl px-4 sm:px-6 ${
+          stage === 'complete' ? 'py-5 sm:py-10' : 'py-8 sm:py-12'
+        }`}
+      >
         {stage === 'loading' && (
           <div className="flex flex-col items-center justify-center py-24 text-[#6B7280]">
             <Loader2 className="h-6 w-6 animate-spin text-[#1E3A5F]" aria-hidden="true" />
@@ -747,44 +795,102 @@ export function QuizPage() {
         )}
 
         {stage === 'complete' && completedSummary && (
-          <div className="space-y-6">
-            <div className="rounded-xl border border-[#E4E7EC] bg-white p-8 sm:p-10 text-center">
-              <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-[#F0FDF4] text-[#166534]">
-                <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
+          <div className="space-y-5">
+            <div className="rounded-xl border border-[#E4E7EC] bg-white p-5 sm:p-8 text-center">
+              <div className="mx-auto flex h-9 w-9 items-center justify-center rounded-lg bg-[#F0FDF4] text-[#166534]">
+                <CheckCircle2 className="h-4.5 w-4.5" aria-hidden="true" />
               </div>
-              <p className="mt-4 text-xs text-[#6B7280]">
+              <p className="mt-2.5 text-xs text-[#6B7280]">
                 {formatReadableDate(completedSummary.dateKey)}
-                <span className="mx-2" aria-hidden="true">·</span>
+                <span className="mx-1.5" aria-hidden="true">·</span>
                 Quiz completed
               </p>
-              <h1 className="mt-1 font-serif text-3xl font-medium text-[#111827]">
+              <h1 className="mt-0.5 font-serif text-2xl sm:text-3xl font-medium text-[#111827] leading-tight">
                 Thank you, {completedSummary.participantName}
               </h1>
 
-              <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-3 border-t border-b border-[#E4E7EC] py-6">
+              {isFullScore && (
+                <div className="mt-2.5 inline-flex items-center gap-1.5 rounded-full border border-[#FDE68A] bg-[#FFFBEB] px-3 py-0.5 text-xs font-semibold text-[#92400E]">
+                  <Trophy className="h-3.5 w-3.5" aria-hidden="true" />
+                  Leaderboard Topper
+                </div>
+              )}
+
+              <div className="mt-5 grid grid-cols-3 gap-2 sm:gap-6 border-t border-b border-[#E4E7EC] py-3.5 sm:py-5">
                 <div>
-                  <p className="text-xs text-[#6B7280]">Score</p>
-                  <p className="mt-1 font-mono text-2xl font-semibold text-[#111827] tabular-nums">
-                    {completedSummary.score} / {completedSummary.totalQuestions}
+                  <p className="text-[11px] sm:text-xs text-[#6B7280]">Score</p>
+                  <p className="mt-0.5 font-mono text-lg sm:text-2xl font-semibold text-[#111827] tabular-nums whitespace-nowrap">
+                    {completedSummary.score}/{completedSummary.totalQuestions}
+                  </p>
+                </div>
+                <div className="border-x border-[#E4E7EC] px-1">
+                  <p className="text-[11px] sm:text-xs text-[#6B7280]">Percentage</p>
+                  <p className="mt-0.5 font-mono text-lg sm:text-2xl font-semibold text-[#111827] tabular-nums whitespace-nowrap">
+                    {Number.isInteger(completedSummary.percentage)
+                      ? `${completedSummary.percentage}%`
+                      : `${completedSummary.percentage.toFixed(1)}%`}
                   </p>
                 </div>
                 <div>
-                  <p className="text-xs text-[#6B7280]">Percentage</p>
-                  <p className="mt-1 font-mono text-2xl font-semibold text-[#111827] tabular-nums">
-                    {completedSummary.percentage.toFixed(1)}%
-                  </p>
-                </div>
-                <div>
-                  <p className="text-xs text-[#6B7280]">Time taken</p>
-                  <p className="mt-1 font-mono text-2xl font-semibold text-[#111827] tabular-nums">
+                  <p className="text-[11px] sm:text-xs text-[#6B7280]">Time taken</p>
+                  <p className="mt-0.5 font-mono text-lg sm:text-2xl font-semibold text-[#111827] tabular-nums whitespace-nowrap">
                     {formatDuration(completedSummary.durationSeconds)}
                   </p>
                 </div>
               </div>
 
-              <p className="mt-6 text-sm text-[#4B5563]">
-                Your response has been recorded. Come back tomorrow ({completedSummary.timezone}) for the next daily quiz.
+              <p className="mt-4 text-xs sm:text-sm text-[#4B5563]">
+                Response recorded. Come back tomorrow ({completedSummary.timezone}) for the next daily quiz.
               </p>
+
+              {/* Highlighted WhatsApp Group CTA */}
+              {whatsappConfig.enabled && whatsappConfig.groupUrl && (
+                <div className="mt-4 rounded-xl border border-[#BBF7D0] bg-[#F0FDF4] p-3.5 sm:p-4">
+                  <p className="text-xs font-medium text-[#166534]">
+                    Join our WhatsApp group for daily quiz reminders &amp; updates
+                  </p>
+                  <a
+                    href={whatsappConfig.groupUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-2.5 inline-flex w-full min-h-[42px] items-center justify-center gap-2 rounded-lg bg-[#166534] px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#14532D] whitespace-nowrap"
+                  >
+                    <MessageCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>Join Our WhatsApp Group</span>
+                    <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  </a>
+                </div>
+              )}
+
+              {/* Share Score buttons side-by-side */}
+              <div className="mt-3.5 grid grid-cols-2 gap-2.5">
+                <a
+                  href={`https://wa.me/?text=${encodeURIComponent(shareText)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg bg-[#1E3A5F] px-3 py-2 text-xs sm:text-sm font-medium text-white transition-colors hover:bg-[#162C47] whitespace-nowrap"
+                >
+                  <Share2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>Share Score</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={handleCopyScore}
+                  className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg border border-[#CBD2DB] bg-white px-3 py-2 text-xs sm:text-sm font-medium text-[#111827] transition-colors hover:bg-[#F0F2F5] whitespace-nowrap"
+                >
+                  {copiedScore ? (
+                    <>
+                      <Check className="h-3.5 w-3.5 shrink-0 text-[#166534]" aria-hidden="true" />
+                      <span>Copied!</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>Copy Score</span>
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
 
             {completedSummary.showAnswerReview &&
@@ -802,7 +908,7 @@ export function QuizPage() {
                     {completedSummary.reviewItems.map((item, idx) => (
                       <div key={item.questionId} className="py-5 first:pt-0 last:pb-0">
                         <div className="flex items-start justify-between gap-4">
-                          <p className="font-serif text-base text-[#111827] leading-snug">
+                          <p className="font-serif text-base text-[#111827] leading-relaxed">
                             <span className="mr-2 font-mono text-xs text-[#6B7280] tabular-nums">
                               {idx + 1}.
                             </span>

@@ -25,6 +25,7 @@ import {
   type QuestionInput,
   type QuizConfig,
   type QuizEntry,
+  type WhatsappConfig,
 } from '../types/quiz';
 import { getPreviousDateKey } from '../utils/quizUtils';
 import { selectQuestionsWithFreshness } from './quizService';
@@ -74,10 +75,25 @@ export async function saveQuizConfig(config: Omit<QuizConfig, 'updatedAt'>): Pro
   }
 }
 
+export async function saveWhatsappConfig(
+  config: Omit<WhatsappConfig, 'updatedAt'>
+): Promise<void> {
+  const path = 'settings/whatsappConfig';
+  try {
+    await setDoc(doc(db, 'settings', 'whatsappConfig'), {
+      groupUrl: config.groupUrl.trim(),
+      enabled: Boolean(config.enabled),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
 export async function listAllQuestions(): Promise<Question[]> {
   const path = 'questions';
   try {
-    const q = query(collection(db, 'questions'), orderBy('createdAt', 'desc'), limit(500));
+    const q = query(collection(db, 'questions'), orderBy('createdAt', 'desc'), limit(2000));
     const snap = await getDocs(q);
     return snap.docs.map((d) => ({
       id: d.id,
@@ -210,7 +226,7 @@ export async function seedSampleQuestions(): Promise<number> {
 export async function listEntries(): Promise<QuizEntry[]> {
   const path = 'entries';
   try {
-    const q = query(collection(db, 'entries'), orderBy('submittedAt', 'desc'), limit(500));
+    const q = query(collection(db, 'entries'), orderBy('submittedAt', 'desc'), limit(5000));
     const snap = await getDocs(q);
     return snap.docs.map((d) => ({
       id: d.id,
@@ -232,10 +248,22 @@ export async function countEntriesForDate(dateKey: string): Promise<number> {
   }
 }
 
+export async function deleteEntryWithLock(entryId: string): Promise<void> {
+  const path = `entries/${entryId}`;
+  try {
+    const batch = writeBatch(db);
+    batch.delete(doc(db, 'entries', entryId));
+    batch.delete(doc(db, 'attemptLocks', entryId));
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
 export async function listDailySets(): Promise<DailySet[]> {
   const path = 'dailySets';
   try {
-    const q = query(collection(db, 'dailySets'), orderBy('dateKey', 'desc'), limit(60));
+    const q = query(collection(db, 'dailySets'), orderBy('dateKey', 'desc'), limit(365));
     const snap = await getDocs(q);
     return snap.docs.map((d) => d.data() as DailySet);
   } catch (error) {
