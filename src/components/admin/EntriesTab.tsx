@@ -220,7 +220,7 @@ export function EntriesTab({ entries, questions, config }: EntriesTabProps) {
                 exportEntriesToCsv(
                   filteredEntries,
                   config.timezone,
-                  `daymark-entries-${todayKey}.csv`
+                  `dasoasmi-entries-${todayKey}.csv`
                 )
               }
               disabled={filteredEntries.length === 0}

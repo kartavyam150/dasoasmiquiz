@@ -448,7 +448,7 @@ export function downloadQuestionImportTemplate(): void {
   ];
   XLSX.utils.book_append_sheet(wb, instructionsSheet, 'Instructions');
 
-  XLSX.writeFile(wb, 'daymark-questions-template.xlsx');
+  XLSX.writeFile(wb, 'dasoasmi-questions-template.xlsx');
 }
 
 function parseCsvLine(line: string): string[] {
