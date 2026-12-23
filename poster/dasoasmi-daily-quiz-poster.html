@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dasoasmi Daily Quiz — Bilingual A4 QR Poster</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Lora:ital,wght@0,500;0,600;1,400&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Noto+Serif+Devanagari:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --navy: #1e3a5f;
+        --navy-deep: #142842;
+        --ink: #111827;
+        --ink-secondary: #4b5563;
+        --ink-muted: #6b7280;
+        --border: #dfe4ec;
+        --border-strong: #c9d2df;
+        --soft-bg: #f6f7f9;
+        --soft-accent: #eef2f7;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      @page {
+        size: A4 portrait;
+        margin: 0;
+      }
+
+      html,
+      body {
+        width: 100%;
+        min-height: 100%;
+        font-family: "Plus Jakarta Sans", "Noto Sans Devanagari", ui-sans-serif, system-ui, -apple-system, sans-serif;
+        color: var(--ink);
+        background: #dfe4ec;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      /* Screen-only toolbar */
+      .toolbar {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        padding: 12px 18px;
+        background: rgba(255, 255, 255, 0.94);
+        backdrop-filter: blur(8px);
+        border-bottom: 1px solid var(--border);
+        font-size: 13px;
+        color: var(--ink-secondary);
+      }
+
+      .toolbar button {
+        appearance: none;
+        border: none;
+        border-radius: 8px;
+        background: var(--navy);
+        color: #ffffff;
+        font-family: inherit;
+        font-size: 13px;
+        font-weight: 600;
+        padding: 9px 18px;
+        cursor: pointer;
+        transition: background 0.15s ease;
+      }
+
+      .toolbar button:hover {
+        background: var(--navy-deep);
+      }
+
+      .preview-wrap {
+        display: flex;
+        justify-content: center;
+        padding: 28px 16px 40px;
+      }
+
+      /* Exact A4 sheet */
+      .sheet {
+        position: relative;
+        width: 210mm;
+        height: 297mm;
+        background: #ffffff;
+        padding: 12mm;
+        box-shadow: 0 24px 60px rgba(17, 24, 39, 0.18);
+        overflow: hidden;
+      }
+
+      .frame {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        border: 1.5px solid var(--border-strong);
+        border-radius: 6mm;
+        padding: 10mm 13mm 9mm;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: space-between;
+        background:
+          radial-gradient(circle at 50% 0%, rgba(30, 58, 95, 0.045), transparent 55%),
+          #ffffff;
+      }
+
+      /* Subtle top accent bar inside frame */
+      .frame::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 24mm;
+        right: 24mm;
+        height: 3.5px;
+        border-radius: 0 0 4px 4px;
+        background: var(--navy);
+      }
+
+      /* Header */
+      .header {
+        text-align: center;
+        width: 100%;
+      }
+
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        font-size: 10.5pt;
+        font-weight: 700;
+        letter-spacing: 0.22em;
+        color: var(--navy);
+      }
+
+      .eyebrow .hi-brand {
+        font-family: "Noto Sans Devanagari", sans-serif;
+        letter-spacing: 0.04em;
+        font-weight: 700;
+        font-size: 12pt;
+      }
+
+      .eyebrow-rule {
+        display: inline-block;
+        width: 10mm;
+        height: 1px;
+        background: var(--border-strong);
+      }
+
+      .eyebrow-dot {
+        color: var(--border-strong);
+        font-weight: 400;
+        letter-spacing: 0;
+      }
+
+      .headline-en {
+        margin-top: 4.5mm;
+        font-family: "Lora", ui-serif, Georgia, serif;
+        font-size: 23.5pt;
+        font-weight: 600;
+        line-height: 1.18;
+        letter-spacing: -0.015em;
+        color: var(--ink);
+      }
+
+      .headline-hi {
+        margin-top: 1.8mm;
+        font-family: "Noto Serif Devanagari", "Noto Sans Devanagari", sans-serif;
+        font-size: 16.5pt;
+        font-weight: 600;
+        line-height: 1.45;
+        color: var(--navy);
+      }
+
+      .subtext {
+        margin: 3.5mm auto 0;
+        max-width: 140mm;
+        font-size: 10.5pt;
+        line-height: 1.5;
+        color: var(--ink-secondary);
+      }
+
+      .subtext-hi {
+        margin: 1mm auto 0;
+        max-width: 140mm;
+        font-family: "Noto Sans Devanagari", sans-serif;
+        font-size: 10pt;
+        line-height: 1.55;
+        color: var(--ink-muted);
+      }
+
+      /* QR centerpiece */
+      .qr-section {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        width: 100%;
+      }
+
+      .qr-card {
+        position: relative;
+        background: #ffffff;
+        border: 1.5px solid var(--border);
+        border-radius: 7mm;
+        padding: 6.5mm;
+        box-shadow: 0 10px 30px rgba(30, 58, 95, 0.08);
+      }
+
+      /* Corner bracket accents */
+      .corner {
+        position: absolute;
+        width: 8.5mm;
+        height: 8.5mm;
+        border-color: var(--navy);
+        border-style: solid;
+        border-width: 0;
+        pointer-events: none;
+      }
+
+      .corner.tl {
+        top: -1.5px;
+        left: -1.5px;
+        border-top-width: 3px;
+        border-left-width: 3px;
+        border-top-left-radius: 7mm;
+      }
+
+      .corner.tr {
+        top: -1.5px;
+        right: -1.5px;
+        border-top-width: 3px;
+        border-right-width: 3px;
+        border-top-right-radius: 7mm;
+      }
+
+      .corner.bl {
+        bottom: -1.5px;
+        left: -1.5px;
+        border-bottom-width: 3px;
+        border-left-width: 3px;
+        border-bottom-left-radius: 7mm;
+      }
+
+      .corner.br {
+        bottom: -1.5px;
+        right: -1.5px;
+        border-bottom-width: 3px;
+        border-right-width: 3px;
+        border-bottom-right-radius: 7mm;
+      }
+
+      .qr-image {
+        display: block;
+        width: 86mm;
+        height: 86mm;
+        object-fit: contain;
+        image-rendering: crisp-edges;
+      }
+
+      .scan-label {
+        margin-top: 4.5mm;
+        font-size: 8.8pt;
+        font-weight: 600;
+        letter-spacing: 0.1em;
+        color: var(--ink-muted);
+      }
+
+      .scan-label .en-label {
+        text-transform: uppercase;
+      }
+
+      .scan-label .hi-label {
+        font-family: "Noto Sans Devanagari", sans-serif;
+        letter-spacing: 0;
+        font-size: 9.2pt;
+        font-weight: 500;
+      }
+
+      .url-pill {
+        margin-top: 2mm;
+        display: inline-block;
+        padding: 2.3mm 6mm;
+        border-radius: 999px;
+        background: var(--soft-accent);
+        border: 1px solid #d5deea;
+        font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 11pt;
+        font-weight: 500;
+        color: var(--navy);
+        letter-spacing: -0.01em;
+      }
+
+      .meta-note {
+        margin-top: 2.8mm;
+        text-align: center;
+        font-size: 8.8pt;
+        line-height: 1.5;
+        color: var(--ink-muted);
+      }
+
+      .meta-note .hi-note {
+        display: block;
+        font-family: "Noto Sans Devanagari", sans-serif;
+        font-size: 8.8pt;
+        margin-top: 0.4mm;
+      }
+
+      /* 3-Step strip */
+      .steps {
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 4mm;
+        padding: 4.8mm 5mm;
+        border-radius: 4mm;
+        background: var(--soft-bg);
+        border: 1px solid var(--border);
+      }
+
+      .step {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        padding: 0 1.5mm;
+      }
+
+      .step-num {
+        width: 7.5mm;
+        height: 7.5mm;
+        border-radius: 999px;
+        background: var(--navy);
+        color: #ffffff;
+        font-family: "IBM Plex Mono", ui-monospace, monospace;
+        font-size: 9pt;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .step-title {
+        margin-top: 2mm;
+        font-size: 9.8pt;
+        font-weight: 600;
+        color: var(--ink);
+        line-height: 1.25;
+      }
+
+      .step-title-hi {
+        font-family: "Noto Sans Devanagari", sans-serif;
+        font-size: 9.2pt;
+        font-weight: 600;
+        color: var(--navy);
+        margin-top: 0.6mm;
+        line-height: 1.35;
+      }
+
+      .step-desc {
+        margin-top: 1.2mm;
+        font-size: 8pt;
+        line-height: 1.38;
+        color: var(--ink-muted);
+      }
+
+      .step-desc-hi {
+        font-family: "Noto Sans Devanagari", sans-serif;
+        font-size: 8pt;
+        line-height: 1.42;
+        color: var(--ink-muted);
+        margin-top: 0.4mm;
+      }
+
+      /* Footer */
+      .footer {
+        width: 100%;
+        border-top: 1px solid var(--border);
+        padding-top: 4.5mm;
+        text-align: center;
+      }
+
+      .social-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 6mm;
+        font-size: 9.5pt;
+        font-weight: 500;
+        color: var(--ink-secondary);
+      }
+
+      .social-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 1.7mm;
+      }
+
+      .social-item svg {
+        width: 3.6mm;
+        height: 3.6mm;
+        color: var(--navy);
+        flex-shrink: 0;
+      }
+
+      .dedication {
+        margin-top: 3mm;
+        font-family: "Lora", ui-serif, Georgia, serif;
+        font-style: italic;
+        font-size: 9.2pt;
+        line-height: 1.4;
+        color: var(--ink-muted);
+      }
+
+      .dedication-hi {
+        margin-top: 0.8mm;
+        font-family: "Noto Serif Devanagari", "Noto Sans Devanagari", sans-serif;
+        font-size: 9pt;
+        line-height: 1.45;
+        color: var(--ink-muted);
+      }
+
+      @media print {
+        html,
+        body {
+          background: #ffffff;
+        }
+
+        .toolbar {
+          display: none !important;
+        }
+
+        .preview-wrap {
+          padding: 0;
+          display: block;
+        }
+
+        .sheet {
+          box-shadow: none;
+          margin: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="toolbar">
+      <span>Bilingual A4 Poster (210 × 297 mm) — set scale to 100% and margins to None when printing.</span>
+      <button type="button" onclick="window.print()">Print / Save as PDF</button>
+    </div>
+
+    <div class="preview-wrap">
+      <main class="sheet">
+        <div class="frame">
+          <header class="header">
+            <p class="eyebrow">
+              <span class="eyebrow-rule" aria-hidden="true"></span>
+              <span>DASOASMI</span>
+              <span class="eyebrow-dot" aria-hidden="true">·</span>
+              <span class="hi-brand">दासोऽस्मि</span>
+              <span class="eyebrow-rule" aria-hidden="true"></span>
+            </p>
+            <h1 class="headline-en">Scan to Play Today’s Daily Quiz</h1>
+            <p class="headline-hi">आज की दैनिक क्विज़ खेलने के लिए स्कैन करें</p>
+            <p class="subtext">
+              A fresh set of questions every day to inspire learning, consistency, and spiritual growth.
+            </p>
+            <p class="subtext-hi">
+              ज्ञान, नियमितता और आध्यात्मिक प्रगति के लिए प्रतिदिन नए प्रश्न।
+            </p>
+          </header>
+
+          <section class="qr-section" aria-label="Quiz QR Code">
+            <div class="qr-card">
+              <span class="corner tl" aria-hidden="true"></span>
+              <span class="corner tr" aria-hidden="true"></span>
+              <span class="corner bl" aria-hidden="true"></span>
+              <span class="corner br" aria-hidden="true"></span>
+              <img
+                class="qr-image"
+                src="./dasoasmi-quiz-qr.jpg"
+                alt="QR code to open the Dasoasmi Daily Quiz"
+              />
+            </div>
+
+            <p class="scan-label">
+              <span class="en-label">Or visit directly</span>
+              <span> &nbsp;·&nbsp; </span>
+              <span class="hi-label">या सीधे खोलें</span>
+            </p>
+            <p class="url-pill">dasoasmiquiz.vercel.app</p>
+            <p class="meta-note">
+              One attempt per phone number each day &nbsp;·&nbsp; Instant score on submission
+              <span class="hi-note">
+                प्रतिदिन प्रत्येक फ़ोन नंबर से एक प्रयास &nbsp;·&nbsp; सबमिट करते ही तुरंत परिणाम
+              </span>
+            </p>
+          </section>
+
+          <section class="steps" aria-label="How to participate">
+            <div class="step">
+              <div class="step-num">1</div>
+              <p class="step-title">Scan the QR</p>
+              <p class="step-title-hi">QR स्कैन करें</p>
+              <p class="step-desc">Point your phone camera above</p>
+              <p class="step-desc-hi">अपने फ़ोन के कैमरे से स्कैन करें</p>
+            </div>
+            <div class="step">
+              <div class="step-num">2</div>
+              <p class="step-title">Enter Details</p>
+              <p class="step-title-hi">जानकारी भरें</p>
+              <p class="step-desc">Name, age, gender &amp; phone</p>
+              <p class="step-desc-hi">नाम, आयु, लिंग और फ़ोन नंबर</p>
+            </div>
+            <div class="step">
+              <div class="step-num">3</div>
+              <p class="step-title">Take the Quiz</p>
+              <p class="step-title-hi">क्विज़ खेलें</p>
+              <p class="step-desc">Answer &amp; see your score</p>
+              <p class="step-desc-hi">उत्तर दें और स्कोर देखें</p>
+            </div>
+          </section>
+
+          <footer class="footer">
+            <div class="social-row">
+              <span class="social-item">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+                  <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+                  <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+                </svg>
+                @chiyf__
+              </span>
+              <span class="social-item">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+                  <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+                  <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+                </svg>
+                @_dasoasmi_
+              </span>
+              <span class="social-item">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <line x1="2" y1="12" x2="22" y2="12"></line>
+                  <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+                </svg>
+                dasoasmi.vercel.app
+              </span>
+            </div>
+            <p class="dedication">
+              Dedicated to the lotus feet of HH Lokanath Swami Maharaj.
+            </p>
+            <p class="dedication-hi">
+              परम पूज्य लोकनाथ स्वामी महाराज के चरण कमलों में समर्पित।
+            </p>
+          </footer>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>

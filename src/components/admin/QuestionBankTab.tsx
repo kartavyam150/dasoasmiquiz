@@ -1,5 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import {
+  ChevronLeft,
+  ChevronRight,
   Database,
   Download,
   FileSpreadsheet,
@@ -31,10 +33,13 @@ import {
 } from '../../types/quiz';
 import {
   downloadQuestionImportTemplate,
+  exportQuestionsToExcel,
   parseQuestionsExcel,
   parseQuestionsImport,
   validateQuestionInput,
 } from '../../utils/quizUtils';
+
+const QUESTIONS_PAGE_SIZE = 15;
 
 interface QuestionBankTabProps {
   questions: Question[];
@@ -55,6 +60,7 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
+  const [page, setPage] = useState(1);
 
   const [feedback, setFeedback] = useState<{
     tone: 'success' | 'error' | 'warning';
@@ -117,6 +123,14 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
   const activeCount = useMemo(
     () => questions.filter((q) => q.isActive).length,
     [questions]
+  );
+
+  const totalPages = Math.max(1, Math.ceil(filteredQuestions.length / QUESTIONS_PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const pageStartIdx = (currentPage - 1) * QUESTIONS_PAGE_SIZE;
+  const paginatedQuestions = useMemo(
+    () => filteredQuestions.slice(pageStartIdx, pageStartIdx + QUESTIONS_PAGE_SIZE),
+    [filteredQuestions, pageStartIdx]
   );
 
   const sampleQuestions = useMemo(
@@ -387,6 +401,15 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
             </button>
             <button
               type="button"
+              onClick={() => exportQuestionsToExcel(filteredQuestions)}
+              disabled={filteredQuestions.length === 0}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#E4E7EC] bg-white px-3.5 py-2 text-xs font-medium text-[#111827] hover:bg-[#F0F2F5] disabled:opacity-50 whitespace-nowrap"
+            >
+              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              Export Excel
+            </button>
+            <button
+              type="button"
               onClick={() => {
                 setImportFileName('');
                 setImportTotalRows(0);
@@ -420,7 +443,10 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
             <input
               type="search"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
               placeholder="Search question text, option, or category…"
               className="w-full rounded-lg border border-[#CBD2DB] bg-white pl-9 pr-3 py-2 text-sm text-[#111827] placeholder:text-[#9CA3AF]"
             />
@@ -430,7 +456,10 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
             <select
               aria-label="Filter by category"
               value={categoryFilter}
-              onChange={(e) => setCategoryFilter(e.target.value)}
+              onChange={(e) => {
+                setCategoryFilter(e.target.value);
+                setPage(1);
+              }}
               className="w-full rounded-lg border border-[#CBD2DB] bg-white px-3 py-2 text-sm text-[#111827]"
             >
               <option value="all">All categories</option>
@@ -447,7 +476,10 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
               <button
                 key={status}
                 type="button"
-                onClick={() => setStatusFilter(status)}
+                onClick={() => {
+                  setStatusFilter(status);
+                  setPage(1);
+                }}
                 className={`flex-1 rounded-md px-2.5 py-1.5 text-xs font-medium capitalize transition-colors whitespace-nowrap ${
                   statusFilter === status
                     ? 'bg-white text-[#111827] shadow-xs'
@@ -530,7 +562,7 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
             </div>
 
             <div className="divide-y divide-[#E4E7EC]">
-              {filteredQuestions.map((q) => {
+              {paginatedQuestions.map((q) => {
                 const isSelected = selectedIds.has(q.id);
                 return (
                   <div
@@ -596,6 +628,35 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
                   </div>
                 );
               })}
+            </div>
+
+            {/* Pagination */}
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E4E7EC] px-5 py-3 text-xs text-[#4B5563]">
+              <span className="tabular-nums">
+                Showing {pageStartIdx + 1}–
+                {Math.min(pageStartIdx + QUESTIONS_PAGE_SIZE, filteredQuestions.length)} of{' '}
+                {filteredQuestions.length} · Page {currentPage} of {totalPages}
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={currentPage <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  className="inline-flex items-center gap-1 rounded-md border border-[#E4E7EC] bg-white px-2.5 py-1.5 hover:bg-[#F0F2F5] disabled:opacity-40"
+                >
+                  <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                  Prev
+                </button>
+                <button
+                  type="button"
+                  disabled={currentPage >= totalPages}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  className="inline-flex items-center gap-1 rounded-md border border-[#E4E7EC] bg-white px-2.5 py-1.5 hover:bg-[#F0F2F5] disabled:opacity-40"
+                >
+                  Next
+                  <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </div>
             </div>
           </div>
         )}

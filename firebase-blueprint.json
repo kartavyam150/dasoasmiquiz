@@ -60,6 +60,28 @@
         "updatedAt"
       ]
     },
+    "WhatsappConfig": {
+      "title": "WhatsappConfig",
+      "description": "Configurable WhatsApp group/channel invite link shown on the completion screen and About page.",
+      "type": "object",
+      "properties": {
+        "groupUrl": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "HTTPS invite URL for the WhatsApp group or channel."
+        },
+        "enabled": {
+          "type": "boolean",
+          "description": "Whether to display the Join WhatsApp Group button to participants."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last update."
+        }
+      },
+      "required": ["groupUrl", "enabled", "updatedAt"]
+    },
     "Question": {
       "title": "Question",
       "description": "A single multiple-choice question in the quiz bank.",
@@ -281,6 +303,10 @@
     "/settings/quizConfig": {
       "schema": { "$ref": "#/entities/QuizConfig" },
       "description": "Singleton quiz configuration document."
+    },
+    "/settings/whatsappConfig": {
+      "schema": { "$ref": "#/entities/WhatsappConfig" },
+      "description": "Configurable WhatsApp group invite link and visibility setting."
     },
     "/questions/{questionId}": {
       "schema": { "$ref": "#/entities/Question" },

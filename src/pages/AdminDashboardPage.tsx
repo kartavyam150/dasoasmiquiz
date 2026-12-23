@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Loader2, RefreshCw } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Loader2, QrCode, RefreshCw } from 'lucide-react';
 import { AppHeader } from '../components/AppHeader';
 import { StatusBanner } from '../components/StatusBanner';
 import { DailySetsTab } from '../components/admin/DailySetsTab';
+import { DashboardTab } from '../components/admin/DashboardTab';
 import { EntriesTab } from '../components/admin/EntriesTab';
 import { QuestionBankTab } from '../components/admin/QuestionBankTab';
 import { SettingsTab } from '../components/admin/SettingsTab';
+import { WhatsAppTab } from '../components/admin/WhatsAppTab';
 import type { AuthState } from '../hooks/useAuth';
 import { getFriendlyFirebaseError } from '../lib/firebase';
 import {
@@ -14,25 +17,36 @@ import {
   listDailySets,
   listEntries,
 } from '../services/adminService';
-import { getQuizConfig } from '../services/quizService';
+import { getQuizConfig, getWhatsappConfig } from '../services/quizService';
 import {
   DEFAULT_QUIZ_CONFIG,
+  DEFAULT_WHATSAPP_CONFIG,
   type DailySet,
   type Question,
   type QuizConfig,
   type QuizEntry,
+  type WhatsappConfig,
 } from '../types/quiz';
 import { getDateKeyInTimezone, getPreviousDateKey } from '../utils/quizUtils';
 
-type AdminTab = 'settings' | 'questions' | 'entries' | 'dailySets';
+type AdminTab =
+  | 'dashboard'
+  | 'settings'
+  | 'questions'
+  | 'entries'
+  | 'dailySets'
+  | 'whatsapp';
 
 interface AdminDashboardPageProps {
   authState: AuthState;
 }
 
 export function AdminDashboardPage({ authState }: AdminDashboardPageProps) {
-  const [tab, setTab] = useState<AdminTab>('settings');
+  const [tab, setTab] = useState<AdminTab>('dashboard');
   const [config, setConfig] = useState<QuizConfig>(DEFAULT_QUIZ_CONFIG);
+  const [whatsappConfig, setWhatsappConfig] = useState<WhatsappConfig>(
+    DEFAULT_WHATSAPP_CONFIG
+  );
   const [questions, setQuestions] = useState<Question[]>([]);
   const [entries, setEntries] = useState<QuizEntry[]>([]);
   const [dailySets, setDailySets] = useState<DailySet[]>([]);
@@ -47,13 +61,15 @@ export function AdminDashboardPage({ authState }: AdminDashboardPageProps) {
     setError(null);
 
     try {
-      const [cfg, qs, ents, sets] = await Promise.all([
+      const [cfg, waCfg, qs, ents, sets] = await Promise.all([
         getQuizConfig(),
+        getWhatsappConfig(),
         listAllQuestions(),
         listEntries(),
         listDailySets(),
       ]);
       setConfig(cfg);
+      setWhatsappConfig(waCfg);
       setQuestions(qs);
       setEntries(ents);
       setDailySets(sets);
@@ -89,6 +105,11 @@ export function AdminDashboardPage({ authState }: AdminDashboardPageProps) {
     [questions, config, yesterdaySet]
   );
 
+  const sampleQuestionCount = useMemo(
+    () => questions.filter((q) => q.text.trim().startsWith('[Sample]')).length,
+    [questions]
+  );
+
   const handleDailySetUpdated = (updated: DailySet) => {
     setDailySets((prev) => {
       const rest = prev.filter((d) => d.dateKey !== updated.dateKey);
@@ -97,10 +118,12 @@ export function AdminDashboardPage({ authState }: AdminDashboardPageProps) {
   };
 
   const tabs: { id: AdminTab; label: string; count?: number }[] = [
+    { id: 'dashboard', label: 'Dashboard' },
     { id: 'settings', label: 'Quiz Settings' },
     { id: 'questions', label: 'Question Bank', count: questions.length },
     { id: 'entries', label: 'Participant Entries', count: entries.length },
     { id: 'dailySets', label: 'Daily Sets', count: dailySets.length },
+    { id: 'whatsapp', label: 'WhatsApp Settings' },
   ];
 
   return (
@@ -122,18 +145,27 @@ export function AdminDashboardPage({ authState }: AdminDashboardPageProps) {
             </h1>
           </div>
 
-          <button
-            type="button"
-            onClick={() => loadAll(false)}
-            disabled={loading || refreshing}
-            className="inline-flex w-fit items-center gap-2 rounded-lg border border-[#E4E7EC] bg-white px-3.5 py-2 text-xs font-medium text-[#111827] hover:bg-[#F0F2F5] disabled:opacity-50 whitespace-nowrap"
-          >
-            <RefreshCw
-              className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`}
-              aria-hidden="true"
-            />
-            Refresh Data
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              to="/poster"
+              className="inline-flex w-fit items-center gap-2 rounded-lg border border-[#E4E7EC] bg-white px-3.5 py-2 text-xs font-medium text-[#111827] hover:bg-[#F0F2F5] whitespace-nowrap"
+            >
+              <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
+              QR Poster
+            </Link>
+            <button
+              type="button"
+              onClick={() => loadAll(false)}
+              disabled={loading || refreshing}
+              className="inline-flex w-fit items-center gap-2 rounded-lg border border-[#E4E7EC] bg-white px-3.5 py-2 text-xs font-medium text-[#111827] hover:bg-[#F0F2F5] disabled:opacity-50 whitespace-nowrap"
+            >
+              <RefreshCw
+                className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`}
+                aria-hidden="true"
+              />
+              Refresh Data
+            </button>
+          </div>
         </div>
 
         {/* 4-Tab Bar */}
@@ -177,6 +209,15 @@ export function AdminDashboardPage({ authState }: AdminDashboardPageProps) {
           </div>
         ) : (
           <>
+            {tab === 'dashboard' && (
+              <DashboardTab
+                entries={entries}
+                config={config}
+                poolHealth={poolHealth}
+                sampleQuestionCount={sampleQuestionCount}
+                onGoToQuestions={() => setTab('questions')}
+              />
+            )}
             {tab === 'settings' && (
               <SettingsTab
                 config={config}
@@ -202,6 +243,7 @@ export function AdminDashboardPage({ authState }: AdminDashboardPageProps) {
                 entries={entries}
                 questions={questions}
                 config={config}
+                onRefresh={() => loadAll(false)}
               />
             )}
             {tab === 'dailySets' && (
@@ -211,6 +253,12 @@ export function AdminDashboardPage({ authState }: AdminDashboardPageProps) {
                 config={config}
                 initialDateKey={inspectDateKey}
                 onRefresh={() => loadAll(false)}
+              />
+            )}
+            {tab === 'whatsapp' && (
+              <WhatsAppTab
+                config={whatsappConfig}
+                onConfigSaved={setWhatsappConfig}
               />
             )}
           </>

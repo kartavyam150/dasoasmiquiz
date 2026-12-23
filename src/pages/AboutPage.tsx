@@ -1,8 +1,25 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ExternalLink, Globe, Heart, Instagram } from 'lucide-react';
+import { ArrowRight, ExternalLink, Globe, Heart, Instagram, MessageCircle } from 'lucide-react';
 import { AppHeader } from '../components/AppHeader';
+import { getWhatsappConfig } from '../services/quizService';
+import { DEFAULT_WHATSAPP_CONFIG, type WhatsappConfig } from '../types/quiz';
 
 export function AboutPage() {
+  const [whatsappConfig, setWhatsappConfig] = useState<WhatsappConfig>(
+    DEFAULT_WHATSAPP_CONFIG
+  );
+
+  useEffect(() => {
+    let active = true;
+    getWhatsappConfig().then((cfg) => {
+      if (active) setWhatsappConfig(cfg);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   return (
     <div className="min-h-screen bg-[#F6F7F9] flex flex-col">
       <AppHeader activeRoute="about" />
@@ -60,6 +77,18 @@ export function AboutPage() {
                 <span>dasoasmi.vercel.app</span>
                 <ExternalLink className="h-3.5 w-3.5 text-[#6B7280]" aria-hidden="true" />
               </a>
+              {whatsappConfig.enabled && whatsappConfig.groupUrl && (
+                <a
+                  href={whatsappConfig.groupUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 rounded-lg border border-[#BBF7D0] bg-[#F0FDF4] px-4 py-2.5 text-sm font-medium text-[#166534] transition-colors hover:bg-[#DCFCE7]"
+                >
+                  <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                  <span>Join WhatsApp Group</span>
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                </a>
+              )}
             </div>
           </section>
 

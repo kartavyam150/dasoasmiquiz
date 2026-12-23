@@ -7,9 +7,14 @@ import {
   ChevronRight,
   Download,
   Search,
+  Trash2,
   X,
   XCircle,
 } from 'lucide-react';
+import { ConfirmDialog } from '../ConfirmDialog';
+import { StatusBanner } from '../StatusBanner';
+import { getFriendlyFirebaseError } from '../../lib/firebase';
+import { deleteEntryWithLock } from '../../services/adminService';
 import { GENDER_OPTIONS, type Question, type QuizConfig, type QuizEntry } from '../../types/quiz';
 import {
   exportEntriesToCsv,
@@ -23,13 +28,14 @@ interface EntriesTabProps {
   entries: QuizEntry[];
   questions: Question[];
   config: QuizConfig;
+  onRefresh: () => Promise<void>;
 }
 
 type SortKey = 'date' | 'score' | 'duration';
 
 const PAGE_SIZE = 15;
 
-export function EntriesTab({ entries, questions, config }: EntriesTabProps) {
+export function EntriesTab({ entries, questions, config, onRefresh }: EntriesTabProps) {
   const [search, setSearch] = useState('');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
@@ -42,6 +48,38 @@ export function EntriesTab({ entries, questions, config }: EntriesTabProps) {
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
   const [page, setPage] = useState(1);
   const [selectedEntry, setSelectedEntry] = useState<QuizEntry | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<QuizEntry | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [feedback, setFeedback] = useState<{
+    tone: 'success' | 'error';
+    message: string;
+  } | null>(null);
+
+  const handleConfirmDeleteEntry = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    setFeedback(null);
+    try {
+      await deleteEntryWithLock(deleteTarget.id);
+      if (selectedEntry?.id === deleteTarget.id) {
+        setSelectedEntry(null);
+      }
+      setFeedback({
+        tone: 'success',
+        message: `Deleted entry for ${deleteTarget.name} (${deleteTarget.dateKey}) and cleared that day's attempt lock.`,
+      });
+      setDeleteTarget(null);
+      await onRefresh();
+    } catch (error) {
+      setDeleteTarget(null);
+      setFeedback({
+        tone: 'error',
+        message: getFriendlyFirebaseError(error),
+      });
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   const todayKey = getDateKeyInTimezone(config.timezone);
 
@@ -158,6 +196,8 @@ export function EntriesTab({ entries, questions, config }: EntriesTabProps) {
 
   return (
     <div className="space-y-5">
+      {feedback && <StatusBanner tone={feedback.tone} message={feedback.message} />}
+
       {/* KPI Summary Strip */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4 rounded-xl border border-[#E4E7EC] bg-white p-5">
         <div>
@@ -401,6 +441,7 @@ export function EntriesTab({ entries, questions, config }: EntriesTabProps) {
                     </button>
                   </th>
                   <th className="px-4 py-3 whitespace-nowrap">Mode</th>
+                  <th className="px-4 py-3 text-right whitespace-nowrap">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E4E7EC] text-sm">
@@ -439,6 +480,19 @@ export function EntriesTab({ entries, questions, config }: EntriesTabProps) {
                     </td>
                     <td className="px-4 py-2.5 text-xs text-[#6B7280] whitespace-nowrap">
                       {entry.distributionMode === 'SAME_FOR_ALL' ? 'Same set' : 'Random'}
+                    </td>
+                    <td className="px-4 py-2.5 text-right whitespace-nowrap">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setDeleteTarget(entry);
+                        }}
+                        aria-label={`Delete entry for ${entry.name}`}
+                        className="rounded-md border border-[#E4E7EC] bg-white p-1.5 text-[#6B7280] hover:border-[#FECACA] hover:bg-[#FEF2F2] hover:text-[#991B1B]"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
                     </td>
                   </tr>
                 ))}
@@ -504,14 +558,24 @@ export function EntriesTab({ entries, questions, config }: EntriesTabProps) {
                   <span className="font-mono">{selectedEntry.displayPhone}</span>
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setSelectedEntry(null)}
-                aria-label="Close drawer"
-                className="rounded-md p-1.5 text-[#6B7280] hover:bg-[#F0F2F5]"
-              >
-                <X className="h-4 w-4" />
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setDeleteTarget(selectedEntry)}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-[#FECACA] bg-[#FEF2F2] px-2.5 py-1.5 text-xs font-medium text-[#991B1B] hover:bg-[#FEE2E2] whitespace-nowrap"
+                >
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  Delete
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedEntry(null)}
+                  aria-label="Close drawer"
+                  className="rounded-md p-1.5 text-[#6B7280] hover:bg-[#F0F2F5]"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
             </div>
 
             <div className="grid grid-cols-3 gap-4 border-b border-[#E4E7EC] py-5">
@@ -597,6 +661,17 @@ export function EntriesTab({ entries, questions, config }: EntriesTabProps) {
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title={`Delete entry for ${deleteTarget?.name ?? ''}?`}
+        description="This permanently removes the participant's submission and clears their attempt lock for that day, allowing that phone number to retake the quiz if needed."
+        confirmLabel="Delete Entry"
+        destructive
+        busy={deleting}
+        onConfirm={handleConfirmDeleteEntry}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }
