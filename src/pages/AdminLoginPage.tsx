@@ -128,7 +128,7 @@ export function AdminLoginPage({ authState }: AdminLoginPageProps) {
             </div>
           ) : (
             <div className="rounded-xl border border-[#E4E7EC] bg-white p-7 sm:p-8">
-              <p className="text-xs font-medium text-[#6B7280]">Daymark Administration</p>
+              <p className="text-xs font-medium text-[#6B7280]">Dasoasmi Administration</p>
               <h1 className="mt-1.5 text-2xl font-semibold tracking-tight text-[#111827]">
                 Admin Sign In
               </h1>

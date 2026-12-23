@@ -14,7 +14,7 @@ export function AppHeader({ activeRoute, onAction, actionLabel }: AppHeaderProps
           to="/"
           className="text-base font-semibold tracking-tight text-[#111827] whitespace-nowrap shrink-0"
         >
-          Daymark
+          Dasoasmi
         </Link>
 
         <nav

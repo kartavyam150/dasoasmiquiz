@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, ExternalLink, Heart, Instagram } from 'lucide-react';
+import { ArrowRight, ExternalLink, Globe, Heart, Instagram } from 'lucide-react';
 import { AppHeader } from '../components/AppHeader';
 
 export function AboutPage() {
@@ -14,7 +14,7 @@ export function AboutPage() {
             Daily Quiz for Spiritual Growth
           </h1>
           <p className="mt-3 text-sm sm:text-base leading-relaxed text-[#4B5563]">
-            Daymark is a simple daily quiz application created to inspire learning,
+            Dasoasmi is a simple daily quiz application created to inspire learning,
             consistency, and spiritual growth.
             Participants can take a fresh set of questions each day and receive their
             score immediately after completing the quiz.
@@ -27,18 +27,40 @@ export function AboutPage() {
               Connect With Us
             </h2>
             <p className="mt-1.5 text-sm text-[#4B5563]">
-              Follow us on Instagram for updates, reminders, and initiatives.
+              Follow us on Instagram and visit our website for updates, reminders, and initiatives.
             </p>
-            <a
-              href="https://www.instagram.com/chiyf__/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-4 inline-flex items-center gap-2 rounded-lg border border-[#CBD2DB] bg-white px-4 py-2.5 text-sm font-medium text-[#111827] transition-colors hover:bg-[#F0F2F5]"
-            >
-              <Instagram className="h-4 w-4 text-[#1E3A5F]" aria-hidden="true" />
-              <span>@chiyf__</span>
-              <ExternalLink className="h-3.5 w-3.5 text-[#6B7280]" aria-hidden="true" />
-            </a>
+            <div className="mt-4 flex flex-wrap items-center gap-3">
+              <a
+                href="https://www.instagram.com/chiyf__/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-lg border border-[#CBD2DB] bg-white px-4 py-2.5 text-sm font-medium text-[#111827] transition-colors hover:bg-[#F0F2F5]"
+              >
+                <Instagram className="h-4 w-4 text-[#1E3A5F]" aria-hidden="true" />
+                <span>@chiyf__</span>
+                <ExternalLink className="h-3.5 w-3.5 text-[#6B7280]" aria-hidden="true" />
+              </a>
+              <a
+                href="https://www.instagram.com/_dasoasmi_/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-lg border border-[#CBD2DB] bg-white px-4 py-2.5 text-sm font-medium text-[#111827] transition-colors hover:bg-[#F0F2F5]"
+              >
+                <Instagram className="h-4 w-4 text-[#1E3A5F]" aria-hidden="true" />
+                <span>@_dasoasmi_</span>
+                <ExternalLink className="h-3.5 w-3.5 text-[#6B7280]" aria-hidden="true" />
+              </a>
+              <a
+                href="https://dasoasmi.vercel.app/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-lg border border-[#CBD2DB] bg-white px-4 py-2.5 text-sm font-medium text-[#111827] transition-colors hover:bg-[#F0F2F5]"
+              >
+                <Globe className="h-4 w-4 text-[#1E3A5F]" aria-hidden="true" />
+                <span>dasoasmi.vercel.app</span>
+                <ExternalLink className="h-3.5 w-3.5 text-[#6B7280]" aria-hidden="true" />
+              </a>
+            </div>
           </section>
 
           <section className="rounded-xl border border-[#E4E7EC] bg-white px-6 py-5 sm:px-8">
