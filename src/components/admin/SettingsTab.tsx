@@ -198,34 +198,34 @@ export function SettingsTab({
       {feedback && <StatusBanner tone={feedback.tone} message={feedback.message} />}
 
       {/* Compact operational summary strip */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-4 rounded-xl border border-[#E4E7EC] bg-white p-5">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-4 rounded-xl border border-border bg-surface p-5">
         <div>
-          <p className="text-xs text-[#6B7280]">Current date key</p>
-          <p className="mt-1 font-mono text-base font-semibold text-[#111827] tabular-nums">
+          <p className="text-xs text-ink-muted">Current date key</p>
+          <p className="mt-1 font-mono text-base font-semibold text-ink tabular-nums">
             {currentDateKey}
           </p>
-          <p className="mt-0.5 text-xs text-[#6B7280]">
+          <p className="mt-0.5 text-xs text-ink-muted">
             {formatReadableDate(currentDateKey)}
           </p>
         </div>
         <div>
-          <p className="text-xs text-[#6B7280]">Active question pool</p>
-          <p className="mt-1 font-mono text-base font-semibold text-[#111827] tabular-nums">
+          <p className="text-xs text-ink-muted">Active question pool</p>
+          <p className="mt-1 font-mono text-base font-semibold text-ink tabular-nums">
             {poolHealth.activeCount}{' '}
-            <span className="text-xs font-normal text-[#6B7280]">
+            <span className="text-xs font-normal text-ink-muted">
               / {poolHealth.totalCount} total
             </span>
           </p>
-          <p className="mt-0.5 text-xs text-[#6B7280]">
+          <p className="mt-0.5 text-xs text-ink-muted">
             {poolHealth.availableFreshCount} fresh for next day
           </p>
         </div>
         <div>
-          <p className="text-xs text-[#6B7280]">Today’s locked set</p>
-          <p className="mt-1 font-mono text-base font-semibold text-[#111827] tabular-nums">
+          <p className="text-xs text-ink-muted">Today’s locked set</p>
+          <p className="mt-1 font-mono text-base font-semibold text-ink tabular-nums">
             {todaySet ? `${todaySet.questionIds.length} questions` : 'Not locked yet'}
           </p>
-          <p className="mt-0.5 text-xs text-[#6B7280]">
+          <p className="mt-0.5 text-xs text-ink-muted">
             {todaySet
               ? todaySet.mode === 'SAME_FOR_ALL'
                 ? 'Same for all'
@@ -238,7 +238,7 @@ export function SettingsTab({
             type="button"
             onClick={requestRegenerate}
             disabled={checkingEntries || regenerating || poolHealth.activeCount === 0}
-            className="inline-flex items-center justify-center gap-2 rounded-lg border border-[#CBD2DB] bg-white px-3.5 py-2 text-xs font-medium text-[#111827] hover:bg-[#F0F2F5] disabled:opacity-50 whitespace-nowrap"
+            className="inline-flex items-center justify-center gap-2 rounded-lg border border-border-strong bg-surface px-3.5 py-2 text-xs font-medium text-ink hover:bg-surface-muted disabled:opacity-50 whitespace-nowrap"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${checkingEntries ? 'animate-spin' : ''}`} aria-hidden="true" />
             {todaySet ? 'Regenerate today’s set' : 'Generate today’s set'}
@@ -247,7 +247,7 @@ export function SettingsTab({
             <button
               type="button"
               onClick={onInspectToday}
-              className="text-xs font-medium text-[#1E3A5F] hover:underline whitespace-nowrap"
+              className="text-xs font-medium text-accent hover:underline whitespace-nowrap"
             >
               Preview locked questions
             </button>
@@ -258,14 +258,14 @@ export function SettingsTab({
       {/* Main settings form */}
       <form
         onSubmit={handleSave}
-        className="rounded-xl border border-[#E4E7EC] bg-white p-6 sm:p-8 space-y-8"
+        className="rounded-xl border border-border bg-surface p-6 sm:p-8 space-y-8"
       >
         {/* Question count */}
         <section>
-          <h2 className="text-base font-semibold text-[#111827]">
+          <h2 className="text-base font-semibold text-ink">
             Questions per daily quiz
           </h2>
-          <p className="mt-1 text-xs text-[#6B7280]">
+          <p className="mt-1 text-xs text-ink-muted">
             Choose between 10 and 20 active questions per day.
           </p>
           <div className="mt-4 flex flex-wrap items-center gap-4">
@@ -277,7 +277,7 @@ export function SettingsTab({
               step={1}
               value={questionCount}
               onChange={(e) => setQuestionCount(Number(e.target.value))}
-              className="flex-1 min-w-[200px] accent-[#1E3A5F]"
+              className="flex-1 min-w-[200px] accent-accent"
             />
             <div className="flex items-center gap-2">
               <input
@@ -300,21 +300,21 @@ export function SettingsTab({
                     )
                   )
                 }
-                className="w-20 rounded-lg border border-[#CBD2DB] bg-white px-3 py-2 text-center font-mono text-sm font-medium text-[#111827] tabular-nums"
+                className="w-20 rounded-lg border border-border-strong bg-surface px-3 py-2 text-center font-mono text-sm font-medium text-ink tabular-nums"
               />
-              <span className="text-xs text-[#6B7280]">questions</span>
+              <span className="text-xs text-ink-muted">questions</span>
             </div>
           </div>
         </section>
 
-        <hr className="border-[#E4E7EC]" />
+        <hr className="border-border" />
 
         {/* Distribution Mode */}
         <section>
-          <h2 className="text-base font-semibold text-[#111827]">
+          <h2 className="text-base font-semibold text-ink">
             Distribution mode
           </h2>
-          <p className="mt-1 text-xs text-[#6B7280]">
+          <p className="mt-1 text-xs text-ink-muted">
             Decide whether everyone answers the same daily set or receives an individual random subset.
           </p>
           <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -323,14 +323,14 @@ export function SettingsTab({
               onClick={() => setDistributionMode('SAME_FOR_ALL')}
               className={`rounded-lg border p-4 text-left transition-colors ${
                 distributionMode === 'SAME_FOR_ALL'
-                  ? 'border-[#1E3A5F] bg-[#EEF2F7]'
-                  : 'border-[#E4E7EC] bg-white hover:border-[#CBD2DB]'
+                  ? 'border-accent bg-accent-soft'
+                  : 'border-border bg-surface hover:border-border-strong'
               }`}
             >
-              <p className="text-sm font-semibold text-[#111827]">
+              <p className="text-sm font-semibold text-ink">
                 Same set for all users
               </p>
-              <p className="mt-1 text-xs leading-relaxed text-[#4B5563]">
+              <p className="mt-1 text-xs leading-relaxed text-ink-secondary">
                 Locks one daily set excluding yesterday’s questions. Every participant receives the exact same questions.
               </p>
             </button>
@@ -339,28 +339,28 @@ export function SettingsTab({
               onClick={() => setDistributionMode('RANDOM_PER_USER')}
               className={`rounded-lg border p-4 text-left transition-colors ${
                 distributionMode === 'RANDOM_PER_USER'
-                  ? 'border-[#1E3A5F] bg-[#EEF2F7]'
-                  : 'border-[#E4E7EC] bg-white hover:border-[#CBD2DB]'
+                  ? 'border-accent bg-accent-soft'
+                  : 'border-border bg-surface hover:border-border-strong'
               }`}
             >
-              <p className="text-sm font-semibold text-[#111827]">
+              <p className="text-sm font-semibold text-ink">
                 Random &amp; different per user
               </p>
-              <p className="mt-1 text-xs leading-relaxed text-[#4B5563]">
+              <p className="mt-1 text-xs leading-relaxed text-ink-secondary">
                 Selects a unique subset per participant when they start, avoiding questions seen recently on their device.
               </p>
             </button>
           </div>
         </section>
 
-        <hr className="border-[#E4E7EC]" />
+        <hr className="border-border" />
 
         {/* Shuffle & Review Toggles */}
         <section>
-          <h2 className="text-base font-semibold text-[#111827]">
+          <h2 className="text-base font-semibold text-ink">
             Presentation &amp; review
           </h2>
-          <div className="mt-2 divide-y divide-[#E4E7EC]">
+          <div className="mt-2 divide-y divide-border">
             <ToggleSwitch
               id="toggle-shuffle-options"
               checked={shuffleOptions}
@@ -385,18 +385,18 @@ export function SettingsTab({
           </div>
         </section>
 
-        <hr className="border-[#E4E7EC]" />
+        <hr className="border-border" />
 
         {/* Timer & Timezone */}
         <section className="grid grid-cols-1 gap-6 sm:grid-cols-2">
           <div>
-            <h2 className="text-base font-semibold text-[#111827]">
+            <h2 className="text-base font-semibold text-ink">
               Countdown timer
             </h2>
-            <p className="mt-1 text-xs text-[#6B7280]">
+            <p className="mt-1 text-xs text-ink-muted">
               Optional timer that auto-submits when time runs out.
             </p>
-            <div className="mt-3 flex flex-wrap gap-1.5 rounded-lg bg-[#F0F2F5] p-1">
+            <div className="mt-3 flex flex-wrap gap-1.5 rounded-lg bg-surface-muted p-1">
               {(
                 [
                   { id: 'OFF', label: 'Off' },
@@ -410,8 +410,8 @@ export function SettingsTab({
                   onClick={() => handleTimerModeChange(opt.id)}
                   className={`flex-1 rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
                     timerMode === opt.id
-                      ? 'bg-white text-[#111827] shadow-xs'
-                      : 'text-[#4B5563] hover:text-[#111827]'
+                      ? 'bg-surface text-ink shadow-xs'
+                      : 'text-ink-secondary hover:text-ink'
                   }`}
                 >
                   {opt.label}
@@ -428,9 +428,9 @@ export function SettingsTab({
                   max={timerMode === 'TOTAL' ? 120 : 300}
                   value={timerValue}
                   onChange={(e) => setTimerValue(Math.max(1, Number(e.target.value) || 1))}
-                  className="w-24 rounded-lg border border-[#CBD2DB] bg-white px-3 py-2 font-mono text-sm text-[#111827] tabular-nums"
+                  className="w-24 rounded-lg border border-border-strong bg-surface px-3 py-2 font-mono text-sm text-ink tabular-nums"
                 />
-                <span className="text-xs text-[#4B5563]">
+                <span className="text-xs text-ink-secondary">
                   {timerMode === 'TOTAL' ? 'minutes total' : 'seconds per question'}
                 </span>
               </div>
@@ -440,18 +440,18 @@ export function SettingsTab({
           <div>
             <label
               htmlFor="settings-timezone"
-              className="block text-base font-semibold text-[#111827]"
+              className="block text-base font-semibold text-ink"
             >
               Daily reset timezone
             </label>
-            <p className="mt-1 text-xs text-[#6B7280]">
+            <p className="mt-1 text-xs text-ink-muted">
               Controls when the calendar day rolls over for attempt limits and daily sets.
             </p>
             <select
               id="settings-timezone"
               value={timezone}
               onChange={(e) => setTimezone(e.target.value)}
-              className="mt-3 block w-full rounded-lg border border-[#CBD2DB] bg-white px-3.5 py-2.5 text-sm text-[#111827]"
+              className="mt-3 block w-full rounded-lg border border-border-strong bg-surface px-3.5 py-2.5 text-sm text-ink"
             >
               {TIMEZONE_OPTIONS.map((tz) => (
                 <option key={tz.value} value={tz.value}>
@@ -462,11 +462,11 @@ export function SettingsTab({
           </div>
         </section>
 
-        <div className="flex items-center justify-end gap-3 border-t border-[#E4E7EC] pt-5">
+        <div className="flex items-center justify-end gap-3 border-t border-border pt-5">
           <button
             type="submit"
             disabled={saving}
-            className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-lg bg-[#1E3A5F] px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-[#162C47] disabled:opacity-60 whitespace-nowrap"
+            className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-lg bg-accent px-5 py-2 text-sm font-medium text-accent-fg transition-colors hover:bg-accent-hover disabled:opacity-60 whitespace-nowrap"
           >
             {saving ? (
               <>

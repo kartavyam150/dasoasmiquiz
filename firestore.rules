@@ -98,6 +98,18 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidThemeConfig(data) {
+      return data.keys().hasAll(['activeTheme', 'allowUserOverride', 'greeting', 'updatedAt'])
+        && data.keys().hasOnly(['activeTheme', 'allowUserOverride', 'allowedThemes', 'greeting', 'updatedAt'])
+        && data.activeTheme is string
+        && data.activeTheme in ['classic', 'mandalaArt', 'templeGold', 'lotusIvory', 'indigoVeda', 'gita', 'rathYatra', 'janmashtami', 'kartik', 'neoYouth', 'royalGlass']
+        && data.allowUserOverride is bool
+        && (!('allowedThemes' in data) || (data.allowedThemes is list && data.allowedThemes.size() >= 1 && data.allowedThemes.size() <= 15))
+        && data.greeting is string
+        && data.greeting.size() <= 120
+        && data.updatedAt is timestamp;
+    }
+
     function isValidQuestion(data) {
       return data.keys().hasAll([
           'text',
@@ -249,7 +261,7 @@ service cloud.firestore {
       allow create, update, delete: if false;
     }
 
-    // settings/quizConfig & settings/whatsappConfig: public get, admin-only write
+    // settings/quizConfig, whatsappConfig & themeConfig: public get, admin-only write
     match /settings/{docId} {
       allow get: if isValidId(docId);
       allow list: if isAdmin();
@@ -258,6 +270,7 @@ service cloud.firestore {
         && (
           (docId == 'quizConfig' && isValidQuizConfig(incoming()))
           || (docId == 'whatsappConfig' && isValidWhatsappConfig(incoming()))
+          || (docId == 'themeConfig' && isValidThemeConfig(incoming()))
         );
       allow update: if isAdmin()
         && incoming().updatedAt == request.time
@@ -280,6 +293,15 @@ service cloud.firestore {
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'groupUrl',
               'enabled',
+              'updatedAt'
+            ]))
+          || (docId == 'themeConfig'
+            && isValidThemeConfig(incoming())
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'activeTheme',
+              'allowUserOverride',
+              'allowedThemes',
+              'greeting',
               'updatedAt'
             ]))
         );

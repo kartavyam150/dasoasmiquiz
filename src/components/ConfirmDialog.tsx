@@ -95,11 +95,11 @@ export function ConfirmDialog({
       aria-modal="true"
       aria-labelledby="confirm-dialog-title"
     >
-      <div className="w-full max-w-md rounded-xl border border-[#E4E7EC] bg-white p-6">
+      <div className="w-full max-w-md rounded-2xl border border-border bg-surface p-6 shadow-xl">
         <div className="flex items-start justify-between gap-4">
           <h2
             id="confirm-dialog-title"
-            className="text-base font-semibold text-[#111827]"
+            className="text-base font-semibold text-ink"
           >
             {title}
           </h2>
@@ -108,17 +108,17 @@ export function ConfirmDialog({
             onClick={onCancel}
             disabled={busy}
             aria-label="Close dialog"
-            className="rounded-md p-1 text-[#6B7280] hover:bg-[#F0F2F5] hover:text-[#111827]"
+            className="rounded-md p-1 text-ink-muted hover:bg-surface-muted hover:text-ink"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
-        <p className="mt-2 text-sm leading-relaxed text-[#4B5563]">
+        <p className="mt-2 text-sm leading-relaxed text-ink-secondary">
           {description}
         </p>
 
         {destructive && !busy && (
-          <p className="mt-3 text-xs text-[#6B7280]">
+          <p className="mt-3 text-xs text-ink-muted">
             Press and hold the button for {(holdDurationMs / 1000).toFixed(1)}s to confirm this action.
           </p>
         )}
@@ -128,7 +128,7 @@ export function ConfirmDialog({
             type="button"
             onClick={onCancel}
             disabled={busy}
-            className="rounded-lg border border-[#E4E7EC] bg-white px-4 py-2 text-sm font-medium text-[#111827] hover:bg-[#F0F2F5] transition-colors whitespace-nowrap"
+            className="rounded-lg border border-border bg-surface px-4 py-2 text-sm font-medium text-ink hover:bg-surface-muted transition-colors whitespace-nowrap"
           >
             {cancelLabel}
           </button>
@@ -187,7 +187,7 @@ export function ConfirmDialog({
               type="button"
               onClick={onConfirm}
               disabled={busy}
-              className={`rounded-lg bg-[#1E3A5F] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[#162C47] whitespace-nowrap ${
+              className={`rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-fg transition-colors hover:bg-accent-hover whitespace-nowrap ${
                 busy ? 'opacity-60' : ''
               }`}
             >

@@ -8,6 +8,7 @@ import { DashboardTab } from '../components/admin/DashboardTab';
 import { EntriesTab } from '../components/admin/EntriesTab';
 import { QuestionBankTab } from '../components/admin/QuestionBankTab';
 import { SettingsTab } from '../components/admin/SettingsTab';
+import { ThemesTab } from '../components/admin/ThemesTab';
 import { WhatsAppTab } from '../components/admin/WhatsAppTab';
 import type { AuthState } from '../hooks/useAuth';
 import { getFriendlyFirebaseError } from '../lib/firebase';
@@ -35,6 +36,7 @@ type AdminTab =
   | 'questions'
   | 'entries'
   | 'dailySets'
+  | 'themes'
   | 'whatsapp';
 
 interface AdminDashboardPageProps {
@@ -123,11 +125,12 @@ export function AdminDashboardPage({ authState }: AdminDashboardPageProps) {
     { id: 'questions', label: 'Question Bank', count: questions.length },
     { id: 'entries', label: 'Participant Entries', count: entries.length },
     { id: 'dailySets', label: 'Daily Sets', count: dailySets.length },
+    { id: 'themes', label: 'Themes' },
     { id: 'whatsapp', label: 'WhatsApp Settings' },
   ];
 
   return (
-    <div className="min-h-screen bg-[#F6F7F9] flex flex-col">
+    <div className="min-h-screen flex flex-col">
       <AppHeader
         activeRoute="admin"
         actionLabel="Sign Out"
@@ -137,10 +140,10 @@ export function AdminDashboardPage({ authState }: AdminDashboardPageProps) {
       <main className="flex-1 mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between mb-6">
           <div>
-            <p className="text-xs text-[#6B7280]">
+            <p className="text-xs text-ink-muted">
               Signed in as {authState.adminProfile?.email || authState.user?.email}
             </p>
-            <h1 className="mt-1 text-2xl font-semibold tracking-tight text-[#111827]">
+            <h1 className="mt-1 text-2xl font-semibold tracking-tight text-ink">
               Admin Dashboard
             </h1>
           </div>
@@ -148,7 +151,7 @@ export function AdminDashboardPage({ authState }: AdminDashboardPageProps) {
           <div className="flex flex-wrap items-center gap-2">
             <Link
               to="/poster"
-              className="inline-flex w-fit items-center gap-2 rounded-lg border border-[#E4E7EC] bg-white px-3.5 py-2 text-xs font-medium text-[#111827] hover:bg-[#F0F2F5] whitespace-nowrap"
+              className="inline-flex w-fit items-center gap-2 rounded-lg border border-border bg-surface px-3.5 py-2 text-xs font-medium text-ink hover:bg-surface-muted whitespace-nowrap"
             >
               <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
               QR Poster
@@ -157,7 +160,7 @@ export function AdminDashboardPage({ authState }: AdminDashboardPageProps) {
               type="button"
               onClick={() => loadAll(false)}
               disabled={loading || refreshing}
-              className="inline-flex w-fit items-center gap-2 rounded-lg border border-[#E4E7EC] bg-white px-3.5 py-2 text-xs font-medium text-[#111827] hover:bg-[#F0F2F5] disabled:opacity-50 whitespace-nowrap"
+              className="inline-flex w-fit items-center gap-2 rounded-lg border border-border bg-surface px-3.5 py-2 text-xs font-medium text-ink hover:bg-surface-muted disabled:opacity-50 whitespace-nowrap"
             >
               <RefreshCw
                 className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`}
@@ -168,11 +171,11 @@ export function AdminDashboardPage({ authState }: AdminDashboardPageProps) {
           </div>
         </div>
 
-        {/* 4-Tab Bar */}
+        {/* Tab Bar */}
         <div
           role="tablist"
           aria-label="Admin sections"
-          className="mb-6 flex items-center gap-1 overflow-x-auto border-b border-[#E4E7EC]"
+          className="mb-6 flex items-center gap-1 overflow-x-auto border-b border-border"
         >
           {tabs.map((item) => {
             const active = tab === item.id;
@@ -185,13 +188,13 @@ export function AdminDashboardPage({ authState }: AdminDashboardPageProps) {
                 onClick={() => setTab(item.id)}
                 className={`relative px-4 py-3 text-sm transition-colors whitespace-nowrap shrink-0 border-b-2 -mb-px ${
                   active
-                    ? 'border-[#1E3A5F] font-semibold text-[#111827]'
-                    : 'border-transparent font-medium text-[#6B7280] hover:text-[#111827]'
+                    ? 'border-accent font-semibold text-ink'
+                    : 'border-transparent font-medium text-ink-muted hover:text-ink'
                 }`}
               >
                 {item.label}
                 {typeof item.count === 'number' && (
-                  <span className="ml-1.5 font-mono text-xs text-[#6B7280] tabular-nums">
+                  <span className="ml-1.5 font-mono text-xs text-ink-muted tabular-nums">
                     {item.count}
                   </span>
                 )}
@@ -203,8 +206,8 @@ export function AdminDashboardPage({ authState }: AdminDashboardPageProps) {
         {error && <StatusBanner tone="error" message={error} className="mb-6" />}
 
         {loading ? (
-          <div className="flex flex-col items-center justify-center rounded-xl border border-[#E4E7EC] bg-white py-20 text-[#6B7280]">
-            <Loader2 className="h-6 w-6 animate-spin text-[#1E3A5F]" aria-hidden="true" />
+          <div className="theme-card flex flex-col items-center justify-center rounded-2xl border py-20 text-ink-muted">
+            <Loader2 className="h-6 w-6 animate-spin text-accent" aria-hidden="true" />
             <p className="mt-3 text-sm">Loading dashboard data…</p>
           </div>
         ) : (
@@ -255,6 +258,7 @@ export function AdminDashboardPage({ authState }: AdminDashboardPageProps) {
                 onRefresh={() => loadAll(false)}
               />
             )}
+            {tab === 'themes' && <ThemesTab />}
             {tab === 'whatsapp' && (
               <WhatsAppTab
                 config={whatsappConfig}

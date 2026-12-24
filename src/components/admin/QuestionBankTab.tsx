@@ -360,13 +360,13 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
       {feedback && <StatusBanner tone={feedback.tone} message={feedback.message} />}
 
       {/* Toolbar */}
-      <div className="flex flex-col gap-4 rounded-xl border border-[#E4E7EC] bg-white p-5">
+      <div className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-base font-semibold text-[#111827]">
+            <h2 className="text-base font-semibold text-ink">
               Question Bank
             </h2>
-            <p className="mt-0.5 text-xs text-[#6B7280] tabular-nums">
+            <p className="mt-0.5 text-xs text-ink-muted tabular-nums">
               {activeCount} active
               <span className="mx-1.5" aria-hidden="true">·</span>
               {questions.length - activeCount} inactive
@@ -394,7 +394,7 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
             <button
               type="button"
               onClick={() => setSeedConfirmOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#E4E7EC] bg-white px-3.5 py-2 text-xs font-medium text-[#111827] hover:bg-[#F0F2F5] whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3.5 py-2 text-xs font-medium text-ink hover:bg-surface-muted whitespace-nowrap"
             >
               <Database className="h-3.5 w-3.5" aria-hidden="true" />
               Load 60 Sample Questions
@@ -403,7 +403,7 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
               type="button"
               onClick={() => exportQuestionsToExcel(filteredQuestions)}
               disabled={filteredQuestions.length === 0}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#E4E7EC] bg-white px-3.5 py-2 text-xs font-medium text-[#111827] hover:bg-[#F0F2F5] disabled:opacity-50 whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3.5 py-2 text-xs font-medium text-ink hover:bg-surface-muted disabled:opacity-50 whitespace-nowrap"
             >
               <Download className="h-3.5 w-3.5" aria-hidden="true" />
               Export Excel
@@ -417,7 +417,7 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
                 setImportErrors([]);
                 setImportOpen(true);
               }}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#E4E7EC] bg-white px-3.5 py-2 text-xs font-medium text-[#111827] hover:bg-[#F0F2F5] whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3.5 py-2 text-xs font-medium text-ink hover:bg-surface-muted whitespace-nowrap"
             >
               <Upload className="h-3.5 w-3.5" aria-hidden="true" />
               Bulk Import
@@ -425,7 +425,7 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
             <button
               type="button"
               onClick={openAddModal}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#1E3A5F] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#162C47] whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3.5 py-2 text-xs font-medium text-accent-fg hover:bg-accent-hover whitespace-nowrap"
             >
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
               Add Question
@@ -434,10 +434,10 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
         </div>
 
         {/* Filters */}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-12 pt-3 border-t border-[#E4E7EC]">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-12 pt-3 border-t border-border">
           <div className="relative sm:col-span-6">
             <Search
-              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B7280]"
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"
               aria-hidden="true"
             />
             <input
@@ -448,7 +448,7 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
                 setPage(1);
               }}
               placeholder="Search question text, option, or category…"
-              className="w-full rounded-lg border border-[#CBD2DB] bg-white pl-9 pr-3 py-2 text-sm text-[#111827] placeholder:text-[#9CA3AF]"
+              className="w-full rounded-lg border border-border-strong bg-surface pl-9 pr-3 py-2 text-sm text-ink placeholder:text-ink-muted"
             />
           </div>
 
@@ -460,7 +460,7 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
                 setCategoryFilter(e.target.value);
                 setPage(1);
               }}
-              className="w-full rounded-lg border border-[#CBD2DB] bg-white px-3 py-2 text-sm text-[#111827]"
+              className="w-full rounded-lg border border-border-strong bg-surface px-3 py-2 text-sm text-ink"
             >
               <option value="all">All categories</option>
               {categories.map((cat) => (
@@ -471,7 +471,7 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
             </select>
           </div>
 
-          <div className="sm:col-span-3 flex items-center gap-1 rounded-lg bg-[#F0F2F5] p-1">
+          <div className="sm:col-span-3 flex items-center gap-1 rounded-lg bg-surface-muted p-1">
             {(['all', 'active', 'inactive'] as const).map((status) => (
               <button
                 key={status}
@@ -482,8 +482,8 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
                 }}
                 className={`flex-1 rounded-md px-2.5 py-1.5 text-xs font-medium capitalize transition-colors whitespace-nowrap ${
                   statusFilter === status
-                    ? 'bg-white text-[#111827] shadow-xs'
-                    : 'text-[#4B5563] hover:text-[#111827]'
+                    ? 'bg-surface text-ink shadow-xs'
+                    : 'text-ink-secondary hover:text-ink'
                 }`}
               >
                 {status}
@@ -494,13 +494,13 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
       </div>
 
       {/* Question List */}
-      <div className="rounded-xl border border-[#E4E7EC] bg-white overflow-hidden">
+      <div className="rounded-xl border border-border bg-surface overflow-hidden">
         {filteredQuestions.length === 0 ? (
           <div className="px-6 py-16 text-center">
-            <p className="text-sm font-medium text-[#111827]">
+            <p className="text-sm font-medium text-ink">
               {questions.length === 0 ? 'No questions yet' : 'No questions match your filters'}
             </p>
-            <p className="mt-1 text-xs text-[#6B7280]">
+            <p className="mt-1 text-xs text-ink-muted">
               {questions.length === 0
                 ? 'Add a question manually, import an Excel/CSV/JSON file, or load the 60 sample questions to get started.'
                 : 'Try adjusting your search or filter selection.'}
@@ -509,7 +509,7 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
               <button
                 type="button"
                 onClick={() => setSeedConfirmOpen(true)}
-                className="mt-4 inline-flex items-center gap-2 rounded-lg bg-[#1E3A5F] px-4 py-2 text-xs font-medium text-white hover:bg-[#162C47]"
+                className="mt-4 inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-xs font-medium text-accent-fg hover:bg-accent-hover"
               >
                 <Database className="h-3.5 w-3.5" />
                 Load 60 Sample Questions
@@ -519,14 +519,14 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
         ) : (
           <div>
             {/* Selection Toolbar */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E4E7EC] bg-[#F9FAFB] px-5 py-2.5">
-              <label className="inline-flex items-center gap-2.5 text-xs font-medium text-[#4B5563] cursor-pointer select-none">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-surface-muted/60 px-5 py-2.5">
+              <label className="inline-flex items-center gap-2.5 text-xs font-medium text-ink-secondary cursor-pointer select-none">
                 <input
                   type="checkbox"
                   checked={allFilteredSelected}
                   onChange={toggleSelectAllFiltered}
                   aria-label="Select all visible questions"
-                  className="h-4 w-4 rounded border-[#CBD2DB] accent-[#1E3A5F]"
+                  className="h-4 w-4 rounded border-border-strong accent-accent"
                 />
                 <span>
                   {validSelectedIds.length > 0
@@ -540,7 +540,7 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
                   <button
                     type="button"
                     onClick={() => setSelectedIds(new Set())}
-                    className="rounded-md border border-[#E4E7EC] bg-white px-2.5 py-1 text-xs font-medium text-[#4B5563] hover:bg-[#F0F2F5]"
+                    className="rounded-md border border-border bg-surface px-2.5 py-1 text-xs font-medium text-ink-secondary hover:bg-surface-muted"
                   >
                     Clear
                   </button>
@@ -561,14 +561,14 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
               )}
             </div>
 
-            <div className="divide-y divide-[#E4E7EC]">
+            <div className="divide-y divide-border">
               {paginatedQuestions.map((q) => {
                 const isSelected = selectedIds.has(q.id);
                 return (
                   <div
                     key={q.id}
                     className={`flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-start sm:justify-between transition-colors ${
-                      isSelected ? 'bg-[#EEF2F7]/50' : 'hover:bg-[#F9FAFB]'
+                      isSelected ? 'bg-accent-soft/60' : 'hover:bg-surface-muted/60'
                     }`}
                   >
                     <div className="flex items-start gap-3 min-w-0 flex-1">
@@ -577,13 +577,13 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
                         checked={isSelected}
                         onChange={() => toggleSelectOne(q.id)}
                         aria-label={`Select question: ${q.text}`}
-                        className="mt-0.5 h-4 w-4 shrink-0 rounded border-[#CBD2DB] accent-[#1E3A5F]"
+                        className="mt-0.5 h-4 w-4 shrink-0 rounded border-border-strong accent-accent"
                       />
                       <div className="min-w-0 flex-1">
-                        <p className="text-sm font-medium text-[#111827] leading-snug">
+                        <p className="text-sm font-medium text-ink leading-snug">
                           {q.text}
                         </p>
-                        <p className="mt-1.5 text-xs text-[#6B7280]">
+                        <p className="mt-1.5 text-xs text-ink-muted">
                           {[
                             q.category,
                             q.difficulty,
@@ -602,8 +602,8 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
                         onClick={() => handleToggleActive(q)}
                         className={`rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
                           q.isActive
-                            ? 'border-[#CBD2DB] bg-white text-[#111827] hover:bg-[#F0F2F5]'
-                            : 'border-[#E4E7EC] bg-[#F0F2F5] text-[#4B5563] hover:bg-[#E4E7EC]'
+                            ? 'border-border-strong bg-surface text-ink hover:bg-surface-muted'
+                            : 'border-border bg-surface-muted text-ink-secondary hover:bg-border'
                         }`}
                       >
                         {q.isActive ? 'Disable' : 'Enable'}
@@ -612,7 +612,7 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
                         type="button"
                         onClick={() => openEditModal(q)}
                         aria-label="Edit question"
-                        className="rounded-md border border-[#E4E7EC] bg-white p-1.5 text-[#4B5563] hover:bg-[#F0F2F5] hover:text-[#111827]"
+                        className="rounded-md border border-border bg-surface p-1.5 text-ink-secondary hover:bg-surface-muted hover:text-ink"
                       >
                         <Pencil className="h-3.5 w-3.5" />
                       </button>
@@ -620,7 +620,7 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
                         type="button"
                         onClick={() => setDeleteTarget(q)}
                         aria-label="Delete question"
-                        className="rounded-md border border-[#E4E7EC] bg-white p-1.5 text-[#6B7280] hover:border-[#FECACA] hover:bg-[#FEF2F2] hover:text-[#991B1B]"
+                        className="rounded-md border border-border bg-surface p-1.5 text-ink-muted hover:border-[#FECACA] hover:bg-[#FEF2F2] hover:text-[#991B1B]"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -631,7 +631,7 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
             </div>
 
             {/* Pagination */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E4E7EC] px-5 py-3 text-xs text-[#4B5563]">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-3 text-xs text-ink-secondary">
               <span className="tabular-nums">
                 Showing {pageStartIdx + 1}–
                 {Math.min(pageStartIdx + QUESTIONS_PAGE_SIZE, filteredQuestions.length)} of{' '}
@@ -642,7 +642,7 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
                   type="button"
                   disabled={currentPage <= 1}
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="inline-flex items-center gap-1 rounded-md border border-[#E4E7EC] bg-white px-2.5 py-1.5 hover:bg-[#F0F2F5] disabled:opacity-40"
+                  className="inline-flex items-center gap-1 rounded-md border border-border bg-surface px-2.5 py-1.5 hover:bg-surface-muted disabled:opacity-40"
                 >
                   <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
                   Prev
@@ -651,7 +651,7 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
                   type="button"
                   disabled={currentPage >= totalPages}
                   onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  className="inline-flex items-center gap-1 rounded-md border border-[#E4E7EC] bg-white px-2.5 py-1.5 hover:bg-[#F0F2F5] disabled:opacity-40"
+                  className="inline-flex items-center gap-1 rounded-md border border-border bg-surface px-2.5 py-1.5 hover:bg-surface-muted disabled:opacity-40"
                 >
                   Next
                   <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -670,11 +670,11 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
           aria-modal="true"
           aria-labelledby="question-editor-title"
         >
-          <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-xl border border-[#E4E7EC] bg-white p-6">
-            <div className="flex items-center justify-between gap-4 pb-4 border-b border-[#E4E7EC]">
+          <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-xl border border-border bg-surface p-6">
+            <div className="flex items-center justify-between gap-4 pb-4 border-b border-border">
               <h2
                 id="question-editor-title"
-                className="text-base font-semibold text-[#111827]"
+                className="text-base font-semibold text-ink"
               >
                 {editingQuestion ? 'Edit Question' : 'Add Question'}
               </h2>
@@ -682,7 +682,7 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
                 type="button"
                 onClick={() => setEditorOpen(false)}
                 aria-label="Close modal"
-                className="rounded-md p-1 text-[#6B7280] hover:bg-[#F0F2F5]"
+                className="rounded-md p-1 text-ink-muted hover:bg-surface-muted"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -694,7 +694,7 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
 
             <form onSubmit={handleSaveQuestion} className="mt-5 space-y-4">
               <div>
-                <label className="block text-sm font-medium text-[#111827]">
+                <label className="block text-sm font-medium text-ink">
                   Question text
                 </label>
                 <textarea
@@ -702,14 +702,14 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
                   value={form.text}
                   onChange={(e) => setForm((f) => ({ ...f, text: e.target.value }))}
                   placeholder="Enter the question prompt…"
-                  className="mt-1.5 block w-full rounded-lg border border-[#CBD2DB] bg-white px-3.5 py-2.5 text-sm text-[#111827]"
+                  className="mt-1.5 block w-full rounded-lg border border-border-strong bg-surface px-3.5 py-2.5 text-sm text-ink"
                 />
               </div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {[0, 1, 2, 3].map((idx) => (
                   <div key={idx}>
-                    <label className="flex items-center justify-between text-xs font-medium text-[#111827]">
+                    <label className="flex items-center justify-between text-xs font-medium text-ink">
                       <span>Option {String.fromCharCode(65 + idx)}</span>
                       <button
                         type="button"
@@ -717,7 +717,7 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
                         className={`text-xs ${
                           form.correctIndex === idx
                             ? 'font-semibold text-[#166534]'
-                            : 'text-[#6B7280] hover:text-[#111827]'
+                            : 'text-ink-muted hover:text-ink'
                         }`}
                       >
                         {form.correctIndex === idx ? 'Correct answer' : 'Mark correct'}
@@ -736,10 +736,10 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
                         next[idx] = e.target.value;
                         setForm((f) => ({ ...f, options: next }));
                       }}
-                      className={`mt-1 block w-full rounded-lg border bg-white px-3 py-2 text-sm text-[#111827] ${
+                      className={`mt-1 block w-full rounded-lg border bg-surface px-3 py-2 text-sm text-ink ${
                         form.correctIndex === idx
                           ? 'border-[#166534]'
-                          : 'border-[#CBD2DB]'
+                          : 'border-border-strong'
                       }`}
                     />
                   </div>
@@ -748,7 +748,7 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div>
-                  <label className="block text-xs font-medium text-[#111827]">
+                  <label className="block text-xs font-medium text-ink">
                     Category (optional)
                   </label>
                   <input
@@ -756,11 +756,11 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
                     value={form.category ?? ''}
                     onChange={(e) => setForm((f) => ({ ...f, category: e.target.value }))}
                     placeholder="Science, History…"
-                    className="mt-1 block w-full rounded-lg border border-[#CBD2DB] bg-white px-3 py-2 text-sm text-[#111827]"
+                    className="mt-1 block w-full rounded-lg border border-border-strong bg-surface px-3 py-2 text-sm text-ink"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[#111827]">
+                  <label className="block text-xs font-medium text-ink">
                     Difficulty (optional)
                   </label>
                   <select
@@ -771,7 +771,7 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
                         difficulty: e.target.value as DifficultyLevel,
                       }))
                     }
-                    className="mt-1 block w-full rounded-lg border border-[#CBD2DB] bg-white px-3 py-2 text-sm text-[#111827]"
+                    className="mt-1 block w-full rounded-lg border border-border-strong bg-surface px-3 py-2 text-sm text-ink"
                   >
                     {DIFFICULTY_OPTIONS.map((d) => (
                       <option key={d} value={d}>
@@ -781,12 +781,12 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
                   </select>
                 </div>
                 <div className="flex items-end pb-1">
-                  <label className="inline-flex items-center gap-2 text-sm text-[#111827] cursor-pointer">
+                  <label className="inline-flex items-center gap-2 text-sm text-ink cursor-pointer">
                     <input
                       type="checkbox"
                       checked={form.isActive}
                       onChange={(e) => setForm((f) => ({ ...f, isActive: e.target.checked }))}
-                      className="h-4 w-4 rounded border-[#CBD2DB] accent-[#1E3A5F]"
+                      className="h-4 w-4 rounded border-border-strong accent-accent"
                     />
                     Active in daily pool
                   </label>
@@ -794,7 +794,7 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#111827]">
+                <label className="block text-xs font-medium text-ink">
                   Explanation (optional, shown when answer review is ON)
                 </label>
                 <textarea
@@ -802,22 +802,22 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
                   value={form.explanation ?? ''}
                   onChange={(e) => setForm((f) => ({ ...f, explanation: e.target.value }))}
                   placeholder="Brief explanation of why this answer is correct…"
-                  className="mt-1 block w-full rounded-lg border border-[#CBD2DB] bg-white px-3 py-2 text-sm text-[#111827]"
+                  className="mt-1 block w-full rounded-lg border border-border-strong bg-surface px-3 py-2 text-sm text-ink"
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-4 border-t border-[#E4E7EC]">
+              <div className="flex items-center justify-end gap-3 pt-4 border-t border-border">
                 <button
                   type="button"
                   onClick={() => setEditorOpen(false)}
-                  className="rounded-lg border border-[#E4E7EC] bg-white px-4 py-2 text-sm font-medium text-[#111827] hover:bg-[#F0F2F5]"
+                  className="rounded-lg border border-border bg-surface px-4 py-2 text-sm font-medium text-ink hover:bg-surface-muted"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="inline-flex items-center gap-2 rounded-lg bg-[#1E3A5F] px-5 py-2 text-sm font-medium text-white hover:bg-[#162C47] disabled:opacity-60"
+                  className="inline-flex items-center gap-2 rounded-lg bg-accent px-5 py-2 text-sm font-medium text-accent-fg hover:bg-accent-hover disabled:opacity-60"
                 >
                   {saving && <Loader2 className="h-4 w-4 animate-spin" />}
                   {editingQuestion ? 'Save Changes' : 'Add Question'}
@@ -836,35 +836,35 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
           aria-modal="true"
           aria-labelledby="bulk-import-title"
         >
-          <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-xl border border-[#E4E7EC] bg-white p-6">
-            <div className="flex items-center justify-between gap-4 pb-4 border-b border-[#E4E7EC]">
-              <h2 id="bulk-import-title" className="text-base font-semibold text-[#111827]">
+          <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-xl border border-border bg-surface p-6">
+            <div className="flex items-center justify-between gap-4 pb-4 border-b border-border">
+              <h2 id="bulk-import-title" className="text-base font-semibold text-ink">
                 Bulk Import Questions (Excel, CSV, or JSON)
               </h2>
               <button
                 type="button"
                 onClick={() => setImportOpen(false)}
                 aria-label="Close modal"
-                className="rounded-md p-1 text-[#6B7280] hover:bg-[#F0F2F5]"
+                className="rounded-md p-1 text-ink-muted hover:bg-surface-muted"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
             <div className="mt-4 space-y-4">
-              <div className="rounded-lg border border-[#E4E7EC] bg-[#F6F7F9] p-4 text-xs leading-relaxed text-[#4B5563]">
+              <div className="rounded-lg border border-border bg-canvas p-4 text-xs leading-relaxed text-ink-secondary">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
-                    <p className="font-medium text-[#111827]">Supported formats</p>
+                    <p className="font-medium text-ink">Supported formats</p>
                     <p className="mt-1">
                       <strong>Excel (.xlsx / .xls) &amp; CSV columns:</strong>{' '}
-                      <code className="font-mono text-[#111827]">
+                      <code className="font-mono text-ink">
                         text, optionA, optionB, optionC, optionD, correctIndex, category, difficulty, explanation, isActive
                       </code>
                     </p>
                     <p className="mt-1">
                       <strong>JSON:</strong> Array of objects with{' '}
-                      <code className="font-mono text-[#111827]">
+                      <code className="font-mono text-ink">
                         text, options (4 strings), correctIndex (0-3), category?, difficulty?, explanation?, isActive?
                       </code>
                     </p>
@@ -872,14 +872,14 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
                   <button
                     type="button"
                     onClick={downloadQuestionImportTemplate}
-                    className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[#CBD2DB] bg-white px-3 py-2 text-xs font-medium text-[#111827] hover:bg-[#F0F2F5] whitespace-nowrap"
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-border-strong bg-surface px-3 py-2 text-xs font-medium text-ink hover:bg-surface-muted whitespace-nowrap"
                   >
                     <Download className="h-3.5 w-3.5" aria-hidden="true" />
                     Download Template
                   </button>
                 </div>
-                <p className="mt-2 text-[#6B7280]">
-                  The Excel template includes one example question and an <span className="font-medium text-[#111827]">Instructions</span> sheet detailing every column.
+                <p className="mt-2 text-ink-muted">
+                  The Excel template includes one example question and an <span className="font-medium text-ink">Instructions</span> sheet detailing every column.
                 </p>
               </div>
 
@@ -889,39 +889,39 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
                   type="file"
                   accept=".xlsx,.xls,.csv,.json,application/json,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
                   onChange={handleFileChange}
-                  className="block w-full text-sm text-[#4B5563] file:mr-4 file:rounded-lg file:border file:border-[#CBD2DB] file:bg-white file:px-4 file:py-2 file:text-xs file:font-medium file:text-[#111827] hover:file:bg-[#F0F2F5]"
+                  className="block w-full text-sm text-ink-secondary file:mr-4 file:rounded-lg file:border file:border-border-strong file:bg-surface file:px-4 file:py-2 file:text-xs file:font-medium file:text-ink hover:file:bg-surface-muted"
                 />
               </div>
 
               {/* Upload Overview Card */}
               {importFileName && (
-                <div className="rounded-xl border border-[#E4E7EC] bg-white p-4">
-                  <div className="flex items-center gap-2 text-xs text-[#4B5563]">
-                    <FileSpreadsheet className="h-4 w-4 shrink-0 text-[#1E3A5F]" aria-hidden="true" />
-                    <span className="truncate font-medium text-[#111827]">{importFileName}</span>
+                <div className="rounded-xl border border-border bg-surface p-4">
+                  <div className="flex items-center gap-2 text-xs text-ink-secondary">
+                    <FileSpreadsheet className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
+                    <span className="truncate font-medium text-ink">{importFileName}</span>
                   </div>
-                  <div className="mt-3 grid grid-cols-3 gap-3 border-t border-[#E4E7EC] pt-3">
+                  <div className="mt-3 grid grid-cols-3 gap-3 border-t border-border pt-3">
                     <div>
-                      <p className="text-[11px] text-[#6B7280]">Rows detected</p>
-                      <p className="mt-0.5 font-mono text-lg font-semibold text-[#111827] tabular-nums">
+                      <p className="text-[11px] text-ink-muted">Rows detected</p>
+                      <p className="mt-0.5 font-mono text-lg font-semibold text-ink tabular-nums">
                         {importTotalRows}
                       </p>
                     </div>
                     <div>
-                      <p className="text-[11px] text-[#6B7280]">Will be added</p>
+                      <p className="text-[11px] text-ink-muted">Will be added</p>
                       <p
                         className={`mt-0.5 font-mono text-lg font-semibold tabular-nums ${
-                          importPreview.length > 0 ? 'text-[#166534]' : 'text-[#6B7280]'
+                          importPreview.length > 0 ? 'text-[#166534]' : 'text-ink-muted'
                         }`}
                       >
                         {importPreview.length}
                       </p>
                     </div>
                     <div>
-                      <p className="text-[11px] text-[#6B7280]">Issues</p>
+                      <p className="text-[11px] text-ink-muted">Issues</p>
                       <p
                         className={`mt-0.5 font-mono text-lg font-semibold tabular-nums ${
-                          importErrors.length > 0 ? 'text-[#991B1B]' : 'text-[#111827]'
+                          importErrors.length > 0 ? 'text-[#991B1B]' : 'text-ink'
                         }`}
                       >
                         {importErrors.length}
@@ -929,10 +929,10 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
                     </div>
                   </div>
                   {importPreview.length > 0 && (
-                    <p className="mt-3 border-t border-[#E4E7EC] pt-2.5 text-xs text-[#6B7280] tabular-nums">
+                    <p className="mt-3 border-t border-border pt-2.5 text-xs text-ink-muted tabular-nums">
                       {importActiveCount} active · {importPreview.length - importActiveCount} inactive
                       <span className="mx-1.5" aria-hidden="true">·</span>
-                      First: <span className="text-[#111827]">“{importPreview[0].text}”</span>
+                      First: <span className="text-ink">“{importPreview[0].text}”</span>
                     </p>
                   )}
                 </div>
@@ -951,11 +951,11 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
                 </div>
               )}
 
-              <div className="flex items-center justify-end gap-3 pt-4 border-t border-[#E4E7EC]">
+              <div className="flex items-center justify-end gap-3 pt-4 border-t border-border">
                 <button
                   type="button"
                   onClick={() => setImportOpen(false)}
-                  className="rounded-lg border border-[#E4E7EC] bg-white px-4 py-2 text-sm font-medium text-[#111827] hover:bg-[#F0F2F5]"
+                  className="rounded-lg border border-border bg-surface px-4 py-2 text-sm font-medium text-ink hover:bg-surface-muted"
                 >
                   Cancel
                 </button>
@@ -963,7 +963,7 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
                   type="button"
                   onClick={handleCommitImport}
                   disabled={importPreview.length === 0 || importErrors.length > 0 || importing}
-                  className="inline-flex items-center gap-2 rounded-lg bg-[#1E3A5F] px-5 py-2 text-sm font-medium text-white hover:bg-[#162C47] disabled:opacity-50"
+                  className="inline-flex items-center gap-2 rounded-lg bg-accent px-5 py-2 text-sm font-medium text-accent-fg hover:bg-accent-hover disabled:opacity-50"
                 >
                   {importing && <Loader2 className="h-4 w-4 animate-spin" />}
                   Import {importPreview.length > 0 ? `${importPreview.length} Questions` : ''}

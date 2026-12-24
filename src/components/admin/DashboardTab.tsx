@@ -191,7 +191,7 @@ export function DashboardTab({
           <button
             type="button"
             onClick={onGoToQuestions}
-            className="shrink-0 rounded-md border border-[#FCD34D] bg-white px-3 py-1.5 text-xs font-medium text-[#92400E] hover:bg-[#FEF3C7] whitespace-nowrap"
+            className="shrink-0 rounded-md border border-[#FCD34D] bg-surface px-3 py-1.5 text-xs font-medium text-[#92400E] hover:bg-[#FEF3C7] whitespace-nowrap"
           >
             Manage Questions
           </button>
@@ -200,60 +200,60 @@ export function DashboardTab({
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <div className="rounded-xl border border-[#E4E7EC] bg-white p-5">
+        <div className="rounded-xl border border-border bg-surface p-5">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-xs text-[#6B7280]">Total attempts</p>
-            <Users className="h-4 w-4 text-[#1E3A5F]" aria-hidden="true" />
+            <p className="text-xs text-ink-muted">Total attempts</p>
+            <Users className="h-4 w-4 text-accent" aria-hidden="true" />
           </div>
-          <p className="mt-2 font-mono text-2xl font-semibold text-[#111827] tabular-nums">
+          <p className="mt-2 font-mono text-2xl font-semibold text-ink tabular-nums">
             {metrics.totalEntries}
           </p>
-          <p className="mt-1 text-xs text-[#6B7280] tabular-nums">
+          <p className="mt-1 text-xs text-ink-muted tabular-nums">
             Across {metrics.daysRecorded} {metrics.daysRecorded === 1 ? 'day' : 'days'}
           </p>
         </div>
 
-        <div className="rounded-xl border border-[#E4E7EC] bg-white p-5">
+        <div className="rounded-xl border border-border bg-surface p-5">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-xs text-[#6B7280]">Today’s attempts</p>
-            <CalendarDays className="h-4 w-4 text-[#1E3A5F]" aria-hidden="true" />
+            <p className="text-xs text-ink-muted">Today’s attempts</p>
+            <CalendarDays className="h-4 w-4 text-accent" aria-hidden="true" />
           </div>
-          <p className="mt-2 font-mono text-2xl font-semibold text-[#111827] tabular-nums">
+          <p className="mt-2 font-mono text-2xl font-semibold text-ink tabular-nums">
             {metrics.todayCount}
           </p>
-          <p className="mt-1 text-xs text-[#6B7280] tabular-nums">
+          <p className="mt-1 text-xs text-ink-muted tabular-nums">
             {metrics.todayCount > 0
               ? `Avg ${formatPct(metrics.todayAvg)} today`
               : formatReadableDate(todayKey)}
           </p>
         </div>
 
-        <div className="rounded-xl border border-[#E4E7EC] bg-white p-5">
+        <div className="rounded-xl border border-border bg-surface p-5">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-xs text-[#6B7280]">Average score</p>
-            <Award className="h-4 w-4 text-[#1E3A5F]" aria-hidden="true" />
+            <p className="text-xs text-ink-muted">Average score</p>
+            <Award className="h-4 w-4 text-accent" aria-hidden="true" />
           </div>
-          <p className="mt-2 font-mono text-2xl font-semibold text-[#111827] tabular-nums">
+          <p className="mt-2 font-mono text-2xl font-semibold text-ink tabular-nums">
             {metrics.totalEntries > 0 ? formatPct(metrics.overallAvg) : '—'}
           </p>
-          <p className="mt-1 text-xs text-[#6B7280] tabular-nums">
+          <p className="mt-1 text-xs text-ink-muted tabular-nums">
             {metrics.allTimeHighPct !== null
               ? `Highest: ${formatPct(metrics.allTimeHighPct)}`
               : 'No attempts yet'}
           </p>
         </div>
 
-        <div className="rounded-xl border border-[#E4E7EC] bg-white p-5">
+        <div className="rounded-xl border border-border bg-surface p-5">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-xs text-[#6B7280]">Active questions</p>
-            <Trophy className="h-4 w-4 text-[#1E3A5F]" aria-hidden="true" />
+            <p className="text-xs text-ink-muted">Active questions</p>
+            <Trophy className="h-4 w-4 text-accent" aria-hidden="true" />
           </div>
-          <p className="mt-2 font-mono text-2xl font-semibold text-[#111827] tabular-nums">
+          <p className="mt-2 font-mono text-2xl font-semibold text-ink tabular-nums">
             {poolHealth.activeCount}
           </p>
           <p
             className={`mt-1 text-xs tabular-nums ${
-              poolHealth.isLowPool ? 'font-medium text-[#92400E]' : 'text-[#6B7280]'
+              poolHealth.isLowPool ? 'font-medium text-[#92400E]' : 'text-ink-muted'
             }`}
           >
             {poolHealth.isLowPool
@@ -266,17 +266,17 @@ export function DashboardTab({
       {/* Top Scorer(s) of Selected Day & All-Time Top Scorer(s) */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         {/* Daily Topper(s) */}
-        <section className="rounded-xl border border-[#E4E7EC] bg-white p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E4E7EC] pb-3.5">
+        <section className="rounded-xl border border-border bg-surface p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3.5">
             <div className="flex items-center gap-2">
               <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#FFFBEB] text-[#92400E]">
                 <Trophy className="h-4 w-4" aria-hidden="true" />
               </div>
               <div>
-                <h2 className="text-sm font-semibold text-[#111827]">
+                <h2 className="text-sm font-semibold text-ink">
                   Top Scorer{dayToppers.length > 1 ? 's' : ''} of the Day
                 </h2>
-                <p className="text-xs text-[#6B7280]">
+                <p className="text-xs text-ink-muted">
                   {formatReadableDate(selectedDate)}
                   {dayToppers.length > 1 && ` · ${dayToppers.length} tied`}
                 </p>
@@ -290,26 +290,26 @@ export function DashboardTab({
           </div>
 
           {dayToppers.length === 0 ? (
-            <p className="py-8 text-center text-xs text-[#6B7280]">
+            <p className="py-8 text-center text-xs text-ink-muted">
               No submissions recorded for this date yet.
             </p>
           ) : (
-            <ul className="mt-3 divide-y divide-[#E4E7EC] max-h-60 overflow-y-auto">
+            <ul className="mt-3 divide-y divide-border max-h-60 overflow-y-auto">
               {dayToppers.map((entry) => (
                 <li
                   key={entry.id}
                   className="flex items-center justify-between gap-3 py-2.5 first:pt-1 last:pb-0"
                 >
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-[#111827]">
+                    <p className="truncate text-sm font-medium text-ink">
                       {entry.name}
                     </p>
-                    <p className="text-xs text-[#6B7280] tabular-nums">
+                    <p className="text-xs text-ink-muted tabular-nums">
                       Time: {formatDuration(entry.durationSeconds)}
                     </p>
                   </div>
                   <div className="text-right shrink-0">
-                    <p className="font-mono text-sm font-semibold text-[#111827] tabular-nums">
+                    <p className="font-mono text-sm font-semibold text-ink tabular-nums">
                       {entry.score}/{entry.totalQuestions}
                     </p>
                     <p className="font-mono text-xs text-[#166534] tabular-nums">
@@ -323,17 +323,17 @@ export function DashboardTab({
         </section>
 
         {/* All-Time Topper(s) */}
-        <section className="rounded-xl border border-[#E4E7EC] bg-white p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E4E7EC] pb-3.5">
+        <section className="rounded-xl border border-border bg-surface p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3.5">
             <div className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#EEF2F7] text-[#1E3A5F]">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent-soft text-accent">
                 <Award className="h-4 w-4" aria-hidden="true" />
               </div>
               <div>
-                <h2 className="text-sm font-semibold text-[#111827]">
+                <h2 className="text-sm font-semibold text-ink">
                   All-Time Top Scorer{metrics.allTimeToppers.length > 1 ? 's' : ''}
                 </h2>
-                <p className="text-xs text-[#6B7280]">
+                <p className="text-xs text-ink-muted">
                   Highest score across all recorded days
                   {metrics.allTimeToppers.length > 1 &&
                     ` · ${metrics.allTimeToppers.length} tied`}
@@ -341,38 +341,38 @@ export function DashboardTab({
               </div>
             </div>
             {metrics.allTimeToppers.length > 1 && (
-              <span className="rounded-full border border-[#CBD2DB] bg-[#EEF2F7] px-2.5 py-0.5 text-[11px] font-medium text-[#1E3A5F]">
+              <span className="rounded-full border border-border-strong bg-accent-soft px-2.5 py-0.5 text-[11px] font-medium text-accent">
                 {metrics.allTimeToppers.length} Toppers
               </span>
             )}
           </div>
 
           {metrics.allTimeToppers.length === 0 ? (
-            <p className="py-8 text-center text-xs text-[#6B7280]">
+            <p className="py-8 text-center text-xs text-ink-muted">
               All-time toppers will appear once participants submit quizzes.
             </p>
           ) : (
-            <ul className="mt-3 divide-y divide-[#E4E7EC] max-h-60 overflow-y-auto">
+            <ul className="mt-3 divide-y divide-border max-h-60 overflow-y-auto">
               {metrics.allTimeToppers.map((entry) => (
                 <li
                   key={entry.id}
                   className="flex items-center justify-between gap-3 py-2.5 first:pt-1 last:pb-0"
                 >
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-[#111827]">
+                    <p className="truncate text-sm font-medium text-ink">
                       {entry.name}
                     </p>
-                    <p className="text-xs text-[#6B7280] tabular-nums">
+                    <p className="text-xs text-ink-muted tabular-nums">
                       {formatReadableDate(entry.dateKey)}
                       <span className="mx-1.5" aria-hidden="true">·</span>
                       {formatDuration(entry.durationSeconds)}
                     </p>
                   </div>
                   <div className="text-right shrink-0">
-                    <p className="font-mono text-sm font-semibold text-[#111827] tabular-nums">
+                    <p className="font-mono text-sm font-semibold text-ink tabular-nums">
                       {entry.score}/{entry.totalQuestions}
                     </p>
-                    <p className="font-mono text-xs text-[#1E3A5F] tabular-nums">
+                    <p className="font-mono text-xs text-accent tabular-nums">
                       {formatPct(entry.percentage)}
                     </p>
                   </div>
@@ -385,13 +385,13 @@ export function DashboardTab({
 
       {/* Daily Leaderboard + Recent Days */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <section className="lg:col-span-8 rounded-xl border border-[#E4E7EC] bg-white overflow-hidden">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E4E7EC] px-5 py-4">
+        <section className="lg:col-span-8 rounded-xl border border-border bg-surface overflow-hidden">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
             <div>
-              <h2 className="text-base font-semibold text-[#111827]">
+              <h2 className="text-base font-semibold text-ink">
                 Daily Leaderboard
               </h2>
-              <p className="mt-0.5 text-xs text-[#6B7280] tabular-nums">
+              <p className="mt-0.5 text-xs text-ink-muted tabular-nums">
                 Ranked by highest score %, then fastest time. Tied scores share a rank.
               </p>
             </div>
@@ -401,7 +401,7 @@ export function DashboardTab({
                   aria-label="Select leaderboard date"
                   value={selectedDate}
                   onChange={(e) => setSelectedDate(e.target.value)}
-                  className="rounded-lg border border-[#CBD2DB] bg-white px-3 py-1.5 font-mono text-xs text-[#111827] tabular-nums"
+                  className="rounded-lg border border-border-strong bg-surface px-3 py-1.5 font-mono text-xs text-ink tabular-nums"
                 >
                   {availableDates.map((d) => (
                     <option key={d} value={d}>
@@ -421,7 +421,7 @@ export function DashboardTab({
                     `dasoasmi-leaderboard-${selectedDate}.csv`
                   )
                 }
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#E4E7EC] bg-white px-3 py-1.5 text-xs font-medium text-[#111827] hover:bg-[#F0F2F5] disabled:opacity-40 whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-ink hover:bg-surface-muted disabled:opacity-40 whitespace-nowrap"
               >
                 <Download className="h-3.5 w-3.5" aria-hidden="true" />
                 Day CSV
@@ -431,10 +431,10 @@ export function DashboardTab({
 
           {rankedDayEntries.length === 0 ? (
             <div className="px-6 py-14 text-center">
-              <p className="text-sm font-medium text-[#111827]">
+              <p className="text-sm font-medium text-ink">
                 No entries for {formatReadableDate(selectedDate)}
               </p>
-              <p className="mt-1 text-xs text-[#6B7280]">
+              <p className="mt-1 text-xs text-ink-muted">
                 Participant rankings will appear here automatically once submissions arrive.
               </p>
             </div>
@@ -443,7 +443,7 @@ export function DashboardTab({
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[480px] text-left border-collapse">
                   <thead>
-                    <tr className="border-b border-[#E4E7EC] bg-[#F9FAFB] text-xs font-medium text-[#4B5563]">
+                    <tr className="border-b border-border bg-surface-muted/60 text-xs font-medium text-ink-secondary">
                       <th className="px-4 py-2.5 w-20">Rank</th>
                       <th className="px-4 py-2.5">Participant</th>
                       <th className="px-4 py-2.5 text-right">Score</th>
@@ -451,18 +451,18 @@ export function DashboardTab({
                       <th className="px-4 py-2.5 text-right">Time</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E4E7EC] text-sm">
+                  <tbody className="divide-y divide-border text-sm">
                     {paginatedLeaderboard.map(({ rank, tied, entry }) => (
                       <tr
                         key={entry.id}
                         className={`h-11 ${
-                          rank === 1 ? 'bg-[#FFFBEB]/45' : 'hover:bg-[#F9FAFB]'
+                          rank === 1 ? 'bg-accent-soft/45' : 'hover:bg-surface-muted/60'
                         }`}
                       >
                         <td className="px-4 py-2 font-mono text-xs font-semibold tabular-nums whitespace-nowrap">
                           <span
                             className={`inline-flex items-center gap-1 ${
-                              rank === 1 ? 'text-[#92400E]' : 'text-[#4B5563]'
+                              rank === 1 ? 'text-[#92400E]' : 'text-ink-secondary'
                             }`}
                           >
                             {rank === 1 && (
@@ -471,16 +471,16 @@ export function DashboardTab({
                             {tied ? `T-${rank}` : `#${rank}`}
                           </span>
                         </td>
-                        <td className="px-4 py-2 font-medium text-[#111827] whitespace-nowrap">
+                        <td className="px-4 py-2 font-medium text-ink whitespace-nowrap">
                           {entry.name}
                         </td>
-                        <td className="px-4 py-2 text-right font-mono text-xs font-medium text-[#111827] tabular-nums whitespace-nowrap">
+                        <td className="px-4 py-2 text-right font-mono text-xs font-medium text-ink tabular-nums whitespace-nowrap">
                           {entry.score}/{entry.totalQuestions}
                         </td>
-                        <td className="px-4 py-2 text-right font-mono text-xs text-[#4B5563] tabular-nums whitespace-nowrap">
+                        <td className="px-4 py-2 text-right font-mono text-xs text-ink-secondary tabular-nums whitespace-nowrap">
                           {formatPct(entry.percentage)}
                         </td>
-                        <td className="px-4 py-2 text-right font-mono text-xs text-[#6B7280] tabular-nums whitespace-nowrap">
+                        <td className="px-4 py-2 text-right font-mono text-xs text-ink-muted tabular-nums whitespace-nowrap">
                           {formatDuration(entry.durationSeconds)}
                         </td>
                       </tr>
@@ -489,7 +489,7 @@ export function DashboardTab({
                 </table>
               </div>
 
-              <div className="flex items-center justify-between border-t border-[#E4E7EC] px-4 py-3 text-xs text-[#4B5563]">
+              <div className="flex items-center justify-between border-t border-border px-4 py-3 text-xs text-ink-secondary">
                 <span className="tabular-nums">
                   Showing {lbStart + 1}–
                   {Math.min(lbStart + LEADERBOARD_PAGE_SIZE, rankedDayEntries.length)} of{' '}
@@ -500,7 +500,7 @@ export function DashboardTab({
                     type="button"
                     disabled={currentLbPage <= 1}
                     onClick={() => setLbPage((p) => Math.max(1, p - 1))}
-                    className="inline-flex items-center gap-1 rounded-md border border-[#E4E7EC] bg-white px-2.5 py-1.5 hover:bg-[#F0F2F5] disabled:opacity-40"
+                    className="inline-flex items-center gap-1 rounded-md border border-border bg-surface px-2.5 py-1.5 hover:bg-surface-muted disabled:opacity-40"
                   >
                     <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
                     Prev
@@ -509,7 +509,7 @@ export function DashboardTab({
                     type="button"
                     disabled={currentLbPage >= totalLbPages}
                     onClick={() => setLbPage((p) => Math.min(totalLbPages, p + 1))}
-                    className="inline-flex items-center gap-1 rounded-md border border-[#E4E7EC] bg-white px-2.5 py-1.5 hover:bg-[#F0F2F5] disabled:opacity-40"
+                    className="inline-flex items-center gap-1 rounded-md border border-border bg-surface px-2.5 py-1.5 hover:bg-surface-muted disabled:opacity-40"
                   >
                     Next
                     <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -521,14 +521,14 @@ export function DashboardTab({
         </section>
 
         {/* Recent 7 Recorded Days */}
-        <aside className="lg:col-span-4 rounded-xl border border-[#E4E7EC] bg-white p-5 h-fit">
-          <h2 className="text-sm font-semibold text-[#111827]">Recent Days</h2>
-          <p className="mt-0.5 text-xs text-[#6B7280]">
+        <aside className="lg:col-span-4 rounded-xl border border-border bg-surface p-5 h-fit">
+          <h2 className="text-sm font-semibold text-ink">Recent Days</h2>
+          <p className="mt-0.5 text-xs text-ink-muted">
             Click any day to view its leaderboard
           </p>
 
           {recentDays.items.length === 0 ? (
-            <p className="py-10 text-center text-xs text-[#6B7280]">
+            <p className="py-10 text-center text-xs text-ink-muted">
               No activity recorded yet.
             </p>
           ) : (
@@ -546,26 +546,26 @@ export function DashboardTab({
                       onClick={() => setSelectedDate(day.dateKey)}
                       className={`w-full rounded-lg border p-3 text-left transition-colors ${
                         active
-                          ? 'border-[#1E3A5F] bg-[#EEF2F7]'
-                          : 'border-[#E4E7EC] bg-white hover:bg-[#F9FAFB]'
+                          ? 'border-accent bg-accent-soft'
+                          : 'border-border bg-surface hover:bg-surface-muted/60'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="font-mono font-medium text-[#111827] tabular-nums">
+                        <span className="font-mono font-medium text-ink tabular-nums">
                           {day.dateKey}
                           {day.dateKey === todayKey ? ' · Today' : ''}
                         </span>
-                        <span className="font-mono font-semibold text-[#1E3A5F] tabular-nums">
+                        <span className="font-mono font-semibold text-accent tabular-nums">
                           {day.count}
                         </span>
                       </div>
                       <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[#E4E7EC]">
                         <div
-                          className="h-full rounded-full bg-[#1E3A5F]"
+                          className="h-full rounded-full bg-accent"
                           style={{ width: `${widthPct}%` }}
                         />
                       </div>
-                      <p className="mt-1.5 text-[11px] text-[#6B7280] tabular-nums">
+                      <p className="mt-1.5 text-[11px] text-ink-muted tabular-nums">
                         Avg {formatPct(day.avg)}
                         <span className="mx-1.5" aria-hidden="true">·</span>
                         Top {formatPct(day.topPct)}

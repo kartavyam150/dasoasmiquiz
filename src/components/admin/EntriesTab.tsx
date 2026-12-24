@@ -199,34 +199,34 @@ export function EntriesTab({ entries, questions, config, onRefresh }: EntriesTab
       {feedback && <StatusBanner tone={feedback.tone} message={feedback.message} />}
 
       {/* KPI Summary Strip */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4 rounded-xl border border-[#E4E7EC] bg-white p-5">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4 rounded-xl border border-border bg-surface p-5">
         <div>
-          <p className="text-xs text-[#6B7280]">Total entries</p>
-          <p className="mt-1 font-mono text-2xl font-semibold text-[#111827] tabular-nums">
+          <p className="text-xs text-ink-muted">Total entries</p>
+          <p className="mt-1 font-mono text-2xl font-semibold text-ink tabular-nums">
             {kpis.total}
           </p>
         </div>
         <div>
-          <p className="text-xs text-[#6B7280]">Today’s entries</p>
-          <p className="mt-1 font-mono text-2xl font-semibold text-[#111827] tabular-nums">
+          <p className="text-xs text-ink-muted">Today’s entries</p>
+          <p className="mt-1 font-mono text-2xl font-semibold text-ink tabular-nums">
             {kpis.today}
           </p>
         </div>
         <div>
-          <p className="text-xs text-[#6B7280]">Average score</p>
-          <p className="mt-1 font-mono text-2xl font-semibold text-[#111827] tabular-nums">
+          <p className="text-xs text-ink-muted">Average score</p>
+          <p className="mt-1 font-mono text-2xl font-semibold text-ink tabular-nums">
             {kpis.total > 0 ? `${kpis.avgPercent.toFixed(1)}%` : '—'}
           </p>
         </div>
         <div>
-          <p className="text-xs text-[#6B7280]">Highest score</p>
-          <p className="mt-1 font-mono text-2xl font-semibold text-[#111827] tabular-nums">
+          <p className="text-xs text-ink-muted">Highest score</p>
+          <p className="mt-1 font-mono text-2xl font-semibold text-ink tabular-nums">
             {kpis.highest
               ? `${kpis.highest.score}/${kpis.highest.totalQuestions}`
               : '—'}
           </p>
           {kpis.highest && (
-            <p className="mt-0.5 truncate text-xs text-[#6B7280]">
+            <p className="mt-0.5 truncate text-xs text-ink-muted">
               {kpis.highest.percentage.toFixed(1)}% · {kpis.highest.name}
             </p>
           )}
@@ -234,13 +234,13 @@ export function EntriesTab({ entries, questions, config, onRefresh }: EntriesTab
       </div>
 
       {/* Filters & Export */}
-      <div className="rounded-xl border border-[#E4E7EC] bg-white p-5 space-y-4">
+      <div className="rounded-xl border border-border bg-surface p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-base font-semibold text-[#111827]">
+            <h2 className="text-base font-semibold text-ink">
               Participant Entries &amp; Scores
             </h2>
-            <p className="mt-0.5 text-xs text-[#6B7280] tabular-nums">
+            <p className="mt-0.5 text-xs text-ink-muted tabular-nums">
               Showing {filteredEntries.length} of {entries.length} entries. Click any row to inspect answers.
             </p>
           </div>
@@ -249,7 +249,7 @@ export function EntriesTab({ entries, questions, config, onRefresh }: EntriesTab
               <button
                 type="button"
                 onClick={clearFilters}
-                className="rounded-lg border border-[#E4E7EC] bg-white px-3 py-2 text-xs font-medium text-[#4B5563] hover:bg-[#F0F2F5]"
+                className="rounded-lg border border-border bg-surface px-3 py-2 text-xs font-medium text-ink-secondary hover:bg-surface-muted"
               >
                 Reset filters
               </button>
@@ -264,7 +264,7 @@ export function EntriesTab({ entries, questions, config, onRefresh }: EntriesTab
                 )
               }
               disabled={filteredEntries.length === 0}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#1E3A5F] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#162C47] disabled:opacity-50 whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3.5 py-2 text-xs font-medium text-accent-fg hover:bg-accent-hover disabled:opacity-50 whitespace-nowrap"
             >
               <Download className="h-3.5 w-3.5" aria-hidden="true" />
               Export CSV
@@ -272,10 +272,10 @@ export function EntriesTab({ entries, questions, config, onRefresh }: EntriesTab
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6 pt-3 border-t border-[#E4E7EC]">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6 pt-3 border-t border-border">
           <div className="relative lg:col-span-2">
             <Search
-              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B7280]"
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"
               aria-hidden="true"
             />
             <input
@@ -286,7 +286,7 @@ export function EntriesTab({ entries, questions, config, onRefresh }: EntriesTab
                 setPage(1);
               }}
               placeholder="Search name or phone…"
-              className="w-full rounded-lg border border-[#CBD2DB] bg-white pl-9 pr-3 py-2 text-sm text-[#111827] placeholder:text-[#9CA3AF]"
+              className="w-full rounded-lg border border-border-strong bg-surface pl-9 pr-3 py-2 text-sm text-ink placeholder:text-ink-muted"
             />
           </div>
 
@@ -298,7 +298,7 @@ export function EntriesTab({ entries, questions, config, onRefresh }: EntriesTab
               setDateFrom(e.target.value);
               setPage(1);
             }}
-            className="rounded-lg border border-[#CBD2DB] bg-white px-3 py-2 text-xs text-[#111827]"
+            className="rounded-lg border border-border-strong bg-surface px-3 py-2 text-xs text-ink"
           />
 
           <input
@@ -309,7 +309,7 @@ export function EntriesTab({ entries, questions, config, onRefresh }: EntriesTab
               setDateTo(e.target.value);
               setPage(1);
             }}
-            className="rounded-lg border border-[#CBD2DB] bg-white px-3 py-2 text-xs text-[#111827]"
+            className="rounded-lg border border-border-strong bg-surface px-3 py-2 text-xs text-ink"
           />
 
           <select
@@ -319,7 +319,7 @@ export function EntriesTab({ entries, questions, config, onRefresh }: EntriesTab
               setGenderFilter(e.target.value);
               setPage(1);
             }}
-            className="rounded-lg border border-[#CBD2DB] bg-white px-3 py-2 text-xs text-[#111827]"
+            className="rounded-lg border border-border-strong bg-surface px-3 py-2 text-xs text-ink"
           >
             <option value="all">All genders</option>
             {GENDER_OPTIONS.map((g) => (
@@ -339,7 +339,7 @@ export function EntriesTab({ entries, questions, config, onRefresh }: EntriesTab
                 setAgeMin(e.target.value);
                 setPage(1);
               }}
-              className="w-1/2 rounded-lg border border-[#CBD2DB] bg-white px-2.5 py-2 text-xs tabular-nums text-[#111827]"
+              className="w-1/2 rounded-lg border border-border-strong bg-surface px-2.5 py-2 text-xs tabular-nums text-ink"
             />
             <input
               type="number"
@@ -350,13 +350,13 @@ export function EntriesTab({ entries, questions, config, onRefresh }: EntriesTab
                 setAgeMax(e.target.value);
                 setPage(1);
               }}
-              className="w-1/2 rounded-lg border border-[#CBD2DB] bg-white px-2.5 py-2 text-xs tabular-nums text-[#111827]"
+              className="w-1/2 rounded-lg border border-border-strong bg-surface px-2.5 py-2 text-xs tabular-nums text-ink"
             />
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-1.5 text-xs text-[#6B7280]">
+          <div className="flex items-center gap-1.5 text-xs text-ink-muted">
             <span>Score %:</span>
             <input
               type="number"
@@ -369,7 +369,7 @@ export function EntriesTab({ entries, questions, config, onRefresh }: EntriesTab
                 setScoreMin(e.target.value);
                 setPage(1);
               }}
-              className="w-20 rounded-lg border border-[#CBD2DB] bg-white px-2.5 py-1.5 text-xs tabular-nums text-[#111827]"
+              className="w-20 rounded-lg border border-border-strong bg-surface px-2.5 py-1.5 text-xs tabular-nums text-ink"
             />
             <span>to</span>
             <input
@@ -383,20 +383,20 @@ export function EntriesTab({ entries, questions, config, onRefresh }: EntriesTab
                 setScoreMax(e.target.value);
                 setPage(1);
               }}
-              className="w-20 rounded-lg border border-[#CBD2DB] bg-white px-2.5 py-1.5 text-xs tabular-nums text-[#111827]"
+              className="w-20 rounded-lg border border-border-strong bg-surface px-2.5 py-1.5 text-xs tabular-nums text-ink"
             />
           </div>
         </div>
       </div>
 
       {/* Data Table */}
-      <div className="rounded-xl border border-[#E4E7EC] bg-white overflow-hidden">
+      <div className="rounded-xl border border-border bg-surface overflow-hidden">
         {paginatedRows.length === 0 ? (
           <div className="px-6 py-16 text-center">
-            <p className="text-sm font-medium text-[#111827]">
+            <p className="text-sm font-medium text-ink">
               {entries.length === 0 ? 'No participant entries yet' : 'No matching entries'}
             </p>
-            <p className="mt-1 text-xs text-[#6B7280]">
+            <p className="mt-1 text-xs text-ink-muted">
               {entries.length === 0
                 ? 'Entries will appear here as soon as participants submit the daily quiz.'
                 : 'Adjust or clear your filters to view other submissions.'}
@@ -406,12 +406,12 @@ export function EntriesTab({ entries, questions, config, onRefresh }: EntriesTab
           <div className="overflow-x-auto">
             <table className="w-full min-w-[920px] text-left border-collapse">
               <thead>
-                <tr className="border-b border-[#E4E7EC] bg-[#F9FAFB] text-xs font-medium text-[#4B5563]">
+                <tr className="border-b border-border bg-surface-muted/60 text-xs font-medium text-ink-secondary">
                   <th className="px-4 py-3">
                     <button
                       type="button"
                       onClick={() => toggleSort('date')}
-                      className="hover:text-[#111827] whitespace-nowrap"
+                      className="hover:text-ink whitespace-nowrap"
                     >
                       Date <SortIcon col="date" />
                     </button>
@@ -425,7 +425,7 @@ export function EntriesTab({ entries, questions, config, onRefresh }: EntriesTab
                     <button
                       type="button"
                       onClick={() => toggleSort('score')}
-                      className="hover:text-[#111827] whitespace-nowrap"
+                      className="hover:text-ink whitespace-nowrap"
                     >
                       Score <SortIcon col="score" />
                     </button>
@@ -435,7 +435,7 @@ export function EntriesTab({ entries, questions, config, onRefresh }: EntriesTab
                     <button
                       type="button"
                       onClick={() => toggleSort('duration')}
-                      className="hover:text-[#111827] whitespace-nowrap"
+                      className="hover:text-ink whitespace-nowrap"
                     >
                       Time taken <SortIcon col="duration" />
                     </button>
@@ -444,41 +444,41 @@ export function EntriesTab({ entries, questions, config, onRefresh }: EntriesTab
                   <th className="px-4 py-3 text-right whitespace-nowrap">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E4E7EC] text-sm">
+              <tbody className="divide-y divide-border text-sm">
                 {paginatedRows.map((entry) => (
                   <tr
                     key={entry.id}
                     onClick={() => setSelectedEntry(entry)}
-                    className="h-11 cursor-pointer transition-colors hover:bg-[#F9FAFB]"
+                    className="h-11 cursor-pointer transition-colors hover:bg-surface-muted/60"
                   >
-                    <td className="px-4 py-2.5 font-mono text-xs text-[#4B5563] tabular-nums whitespace-nowrap">
+                    <td className="px-4 py-2.5 font-mono text-xs text-ink-secondary tabular-nums whitespace-nowrap">
                       {entry.dateKey}
                     </td>
-                    <td className="px-4 py-2.5 font-mono text-xs text-[#6B7280] tabular-nums whitespace-nowrap">
+                    <td className="px-4 py-2.5 font-mono text-xs text-ink-muted tabular-nums whitespace-nowrap">
                       {formatTimeFromTimestamp(entry.submittedAt, config.timezone)}
                     </td>
-                    <td className="px-4 py-2.5 font-medium text-[#111827] whitespace-nowrap">
+                    <td className="px-4 py-2.5 font-medium text-ink whitespace-nowrap">
                       {entry.name}
                     </td>
-                    <td className="px-4 py-2.5 text-right font-mono text-xs text-[#4B5563] tabular-nums">
+                    <td className="px-4 py-2.5 text-right font-mono text-xs text-ink-secondary tabular-nums">
                       {entry.age}
                     </td>
-                    <td className="px-4 py-2.5 font-mono text-xs text-[#4B5563] tabular-nums whitespace-nowrap">
+                    <td className="px-4 py-2.5 font-mono text-xs text-ink-secondary tabular-nums whitespace-nowrap">
                       {entry.displayPhone}
                     </td>
-                    <td className="px-4 py-2.5 text-xs text-[#4B5563] whitespace-nowrap">
+                    <td className="px-4 py-2.5 text-xs text-ink-secondary whitespace-nowrap">
                       {entry.gender}
                     </td>
-                    <td className="px-4 py-2.5 text-right font-mono text-xs font-medium text-[#111827] tabular-nums whitespace-nowrap">
+                    <td className="px-4 py-2.5 text-right font-mono text-xs font-medium text-ink tabular-nums whitespace-nowrap">
                       {entry.score} / {entry.totalQuestions}
                     </td>
-                    <td className="px-4 py-2.5 text-right font-mono text-xs text-[#4B5563] tabular-nums whitespace-nowrap">
+                    <td className="px-4 py-2.5 text-right font-mono text-xs text-ink-secondary tabular-nums whitespace-nowrap">
                       {entry.percentage.toFixed(1)}%
                     </td>
-                    <td className="px-4 py-2.5 text-right font-mono text-xs text-[#4B5563] tabular-nums whitespace-nowrap">
+                    <td className="px-4 py-2.5 text-right font-mono text-xs text-ink-secondary tabular-nums whitespace-nowrap">
                       {formatDuration(entry.durationSeconds)}
                     </td>
-                    <td className="px-4 py-2.5 text-xs text-[#6B7280] whitespace-nowrap">
+                    <td className="px-4 py-2.5 text-xs text-ink-muted whitespace-nowrap">
                       {entry.distributionMode === 'SAME_FOR_ALL' ? 'Same set' : 'Random'}
                     </td>
                     <td className="px-4 py-2.5 text-right whitespace-nowrap">
@@ -489,7 +489,7 @@ export function EntriesTab({ entries, questions, config, onRefresh }: EntriesTab
                           setDeleteTarget(entry);
                         }}
                         aria-label={`Delete entry for ${entry.name}`}
-                        className="rounded-md border border-[#E4E7EC] bg-white p-1.5 text-[#6B7280] hover:border-[#FECACA] hover:bg-[#FEF2F2] hover:text-[#991B1B]"
+                        className="rounded-md border border-border bg-surface p-1.5 text-ink-muted hover:border-[#FECACA] hover:bg-[#FEF2F2] hover:text-[#991B1B]"
                       >
                         <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
@@ -503,7 +503,7 @@ export function EntriesTab({ entries, questions, config, onRefresh }: EntriesTab
 
         {/* Pagination */}
         {filteredEntries.length > PAGE_SIZE && (
-          <div className="flex items-center justify-between border-t border-[#E4E7EC] px-4 py-3 text-xs text-[#4B5563]">
+          <div className="flex items-center justify-between border-t border-border px-4 py-3 text-xs text-ink-secondary">
             <span className="tabular-nums">
               Page {currentPage} of {totalPages}
             </span>
@@ -512,7 +512,7 @@ export function EntriesTab({ entries, questions, config, onRefresh }: EntriesTab
                 type="button"
                 disabled={currentPage <= 1}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="inline-flex items-center gap-1 rounded-md border border-[#E4E7EC] bg-white px-2.5 py-1.5 hover:bg-[#F0F2F5] disabled:opacity-40"
+                className="inline-flex items-center gap-1 rounded-md border border-border bg-surface px-2.5 py-1.5 hover:bg-surface-muted disabled:opacity-40"
               >
                 <ChevronLeft className="h-3.5 w-3.5" />
                 Prev
@@ -521,7 +521,7 @@ export function EntriesTab({ entries, questions, config, onRefresh }: EntriesTab
                 type="button"
                 disabled={currentPage >= totalPages}
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                className="inline-flex items-center gap-1 rounded-md border border-[#E4E7EC] bg-white px-2.5 py-1.5 hover:bg-[#F0F2F5] disabled:opacity-40"
+                className="inline-flex items-center gap-1 rounded-md border border-border bg-surface px-2.5 py-1.5 hover:bg-surface-muted disabled:opacity-40"
               >
                 Next
                 <ChevronRight className="h-3.5 w-3.5" />
@@ -539,18 +539,18 @@ export function EntriesTab({ entries, questions, config, onRefresh }: EntriesTab
           aria-modal="true"
           aria-label="Participant entry details"
         >
-          <div className="h-full w-full max-w-xl overflow-y-auto border-l border-[#E4E7EC] bg-white p-6">
-            <div className="flex items-start justify-between gap-4 border-b border-[#E4E7EC] pb-4">
+          <div className="h-full w-full max-w-xl overflow-y-auto border-l border-border bg-surface p-6">
+            <div className="flex items-start justify-between gap-4 border-b border-border pb-4">
               <div>
-                <p className="text-xs text-[#6B7280] tabular-nums">
+                <p className="text-xs text-ink-muted tabular-nums">
                   {formatReadableDate(selectedEntry.dateKey)}
                   <span className="mx-1.5" aria-hidden="true">·</span>
                   {formatTimeFromTimestamp(selectedEntry.submittedAt, config.timezone)}
                 </p>
-                <h3 className="mt-1 text-lg font-semibold text-[#111827]">
+                <h3 className="mt-1 text-lg font-semibold text-ink">
                   {selectedEntry.name}
                 </h3>
-                <p className="mt-0.5 text-xs text-[#4B5563] tabular-nums">
+                <p className="mt-0.5 text-xs text-ink-secondary tabular-nums">
                   Age {selectedEntry.age}
                   <span className="mx-1.5" aria-hidden="true">·</span>
                   {selectedEntry.gender}
@@ -571,39 +571,39 @@ export function EntriesTab({ entries, questions, config, onRefresh }: EntriesTab
                   type="button"
                   onClick={() => setSelectedEntry(null)}
                   aria-label="Close drawer"
-                  className="rounded-md p-1.5 text-[#6B7280] hover:bg-[#F0F2F5]"
+                  className="rounded-md p-1.5 text-ink-muted hover:bg-surface-muted"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-4 border-b border-[#E4E7EC] py-5">
+            <div className="grid grid-cols-3 gap-4 border-b border-border py-5">
               <div>
-                <p className="text-xs text-[#6B7280]">Score</p>
-                <p className="mt-1 font-mono text-xl font-semibold text-[#111827] tabular-nums">
+                <p className="text-xs text-ink-muted">Score</p>
+                <p className="mt-1 font-mono text-xl font-semibold text-ink tabular-nums">
                   {selectedEntry.score} / {selectedEntry.totalQuestions}
                 </p>
               </div>
               <div>
-                <p className="text-xs text-[#6B7280]">Percentage</p>
-                <p className="mt-1 font-mono text-xl font-semibold text-[#111827] tabular-nums">
+                <p className="text-xs text-ink-muted">Percentage</p>
+                <p className="mt-1 font-mono text-xl font-semibold text-ink tabular-nums">
                   {selectedEntry.percentage.toFixed(1)}%
                 </p>
               </div>
               <div>
-                <p className="text-xs text-[#6B7280]">Duration</p>
-                <p className="mt-1 font-mono text-xl font-semibold text-[#111827] tabular-nums">
+                <p className="text-xs text-ink-muted">Duration</p>
+                <p className="mt-1 font-mono text-xl font-semibold text-ink tabular-nums">
                   {formatDuration(selectedEntry.durationSeconds)}
                 </p>
               </div>
             </div>
 
             <div className="mt-5">
-              <h4 className="text-sm font-semibold text-[#111827]">
+              <h4 className="text-sm font-semibold text-ink">
                 Assigned questions &amp; answers
               </h4>
-              <div className="mt-4 divide-y divide-[#E4E7EC]">
+              <div className="mt-4 divide-y divide-border">
                 {selectedEntry.questionIds.map((qId, idx) => {
                   const q = questionMap.get(qId);
                   const chosen = selectedEntry.answers[idx] ?? -1;
@@ -612,8 +612,8 @@ export function EntriesTab({ entries, questions, config, onRefresh }: EntriesTab
                   return (
                     <div key={`${qId}-${idx}`} className="py-4 first:pt-0">
                       <div className="flex items-start justify-between gap-3">
-                        <p className="text-sm font-medium text-[#111827] leading-snug">
-                          <span className="mr-1.5 font-mono text-xs text-[#6B7280] tabular-nums">
+                        <p className="text-sm font-medium text-ink leading-snug">
+                          <span className="mr-1.5 font-mono text-xs text-ink-muted tabular-nums">
                             {idx + 1}.
                           </span>
                           {q ? q.text : `Question removed (${qId})`}
@@ -640,9 +640,9 @@ export function EntriesTab({ entries, questions, config, onRefresh }: EntriesTab
                       </div>
                       {q && (
                         <div className="mt-2 space-y-1 text-xs">
-                          <p className="text-[#4B5563]">
+                          <p className="text-ink-secondary">
                             Selected:{' '}
-                            <span className="font-medium text-[#111827]">
+                            <span className="font-medium text-ink">
                               {chosen >= 0 ? q.options[chosen] : 'Unanswered'}
                             </span>
                           </p>
