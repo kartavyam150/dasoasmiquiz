@@ -21,13 +21,13 @@ export function ToggleSwitch({
         <label
           htmlFor={id}
           className={`block text-sm font-medium ${
-            disabled ? 'text-[#6B7280]' : 'text-[#111827]'
+            disabled ? 'text-ink-muted' : 'text-ink'
           } cursor-pointer`}
         >
           {label}
         </label>
         {description && (
-          <p className="mt-0.5 text-xs leading-relaxed text-[#6B7280]">
+          <p className="mt-0.5 text-xs leading-relaxed text-ink-muted">
             {description}
           </p>
         )}
@@ -41,8 +41,8 @@ export function ToggleSwitch({
         onClick={() => onChange(!checked)}
         className={`relative mt-0.5 inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors ${
           checked
-            ? 'border-[#1E3A5F] bg-[#1E3A5F]'
-            : 'border-[#CBD2DB] bg-[#E4E7EC]'
+            ? 'border-accent bg-accent'
+            : 'border-border-strong bg-surface-muted'
         } ${disabled ? 'opacity-50' : ''}`}
       >
         <span

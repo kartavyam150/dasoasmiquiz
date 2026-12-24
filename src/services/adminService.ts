@@ -18,6 +18,7 @@ import {
 } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import { SAMPLE_QUESTIONS } from '../data/sampleQuestions';
+import { type ThemeConfig } from '../types/theme';
 import {
   type DailySet,
   type PoolHealthInfo,
@@ -68,6 +69,25 @@ export async function saveQuizConfig(config: Omit<QuizConfig, 'updatedAt'>): Pro
       timerSeconds:
         config.timerMode === 'OFF' ? 0 : Math.max(1, Math.min(7200, Math.round(config.timerSeconds))),
       timezone: config.timezone.trim() || 'Asia/Kolkata',
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function saveThemeConfig(
+  config: Omit<ThemeConfig, 'updatedAt'>
+): Promise<void> {
+  const path = 'settings/themeConfig';
+  try {
+    const allowedSet = new Set(config.allowedThemes);
+    allowedSet.add(config.activeTheme);
+    await setDoc(doc(db, 'settings', 'themeConfig'), {
+      activeTheme: config.activeTheme,
+      allowUserOverride: Boolean(config.allowUserOverride),
+      allowedThemes: Array.from(allowedSet),
+      greeting: config.greeting.trim().slice(0, 120),
       updatedAt: serverTimestamp(),
     });
   } catch (error) {

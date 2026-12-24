@@ -12,6 +12,11 @@ import {
 } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import {
+  DEFAULT_THEME_CONFIG,
+  isValidThemeId,
+  type ThemeConfig,
+} from '../types/theme';
+import {
   DEFAULT_QUIZ_CONFIG,
   DEFAULT_WHATSAPP_CONFIG,
   type CompletedQuizSummary,
@@ -111,6 +116,36 @@ function recordSeenQuestions(
     localStorage.setItem(getSeenStorageKey(normalizedPhone), JSON.stringify(updated));
   } catch {
     // Ignore storage errors safely
+  }
+}
+
+export async function getThemeConfig(): Promise<ThemeConfig> {
+  try {
+    const snap = await getDoc(doc(db, 'settings', 'themeConfig'));
+    if (!snap.exists()) {
+      return { ...DEFAULT_THEME_CONFIG };
+    }
+    const data = snap.data() as Partial<ThemeConfig>;
+    const activeTheme = isValidThemeId(data.activeTheme)
+      ? data.activeTheme
+      : DEFAULT_THEME_CONFIG.activeTheme;
+    const rawAllowed = Array.isArray(data.allowedThemes)
+      ? data.allowedThemes.filter((id): id is typeof activeTheme => isValidThemeId(id))
+      : DEFAULT_THEME_CONFIG.allowedThemes;
+    const allowedSet = new Set(rawAllowed);
+    allowedSet.add(activeTheme);
+    return {
+      activeTheme,
+      allowUserOverride:
+        typeof data.allowUserOverride === 'boolean'
+          ? data.allowUserOverride
+          : DEFAULT_THEME_CONFIG.allowUserOverride,
+      allowedThemes: Array.from(allowedSet),
+      greeting: typeof data.greeting === 'string' ? data.greeting.trim() : '',
+      updatedAt: data.updatedAt ?? null,
+    };
+  } catch {
+    return { ...DEFAULT_THEME_CONFIG };
   }
 }
 

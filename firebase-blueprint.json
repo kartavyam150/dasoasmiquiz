@@ -82,6 +82,37 @@
       },
       "required": ["groupUrl", "enabled", "updatedAt"]
     },
+    "ThemeConfig": {
+      "title": "ThemeConfig",
+      "description": "Global festival/scripture visual theme configuration controlled by admin.",
+      "type": "object",
+      "properties": {
+        "activeTheme": {
+          "type": "string",
+          "enum": ["classic", "mandalaArt", "templeGold", "lotusIvory", "indigoVeda", "gita", "rathYatra", "janmashtami", "kartik", "neoYouth", "royalGlass"],
+          "description": "Active theme identifier."
+        },
+        "allowUserOverride": {
+          "type": "boolean",
+          "description": "Whether participants can pick their own theme."
+        },
+        "allowedThemes": {
+          "type": "array",
+          "description": "Exact list of theme IDs visible to participants in the theme switcher."
+        },
+        "greeting": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Optional festival greeting displayed above the quiz title."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last update."
+        }
+      },
+      "required": ["activeTheme", "allowUserOverride", "greeting", "updatedAt"]
+    },
     "Question": {
       "title": "Question",
       "description": "A single multiple-choice question in the quiz bank.",
@@ -307,6 +338,10 @@
     "/settings/whatsappConfig": {
       "schema": { "$ref": "#/entities/WhatsappConfig" },
       "description": "Configurable WhatsApp group invite link and visibility setting."
+    },
+    "/settings/themeConfig": {
+      "schema": { "$ref": "#/entities/ThemeConfig" },
+      "description": "Global festival theme selection, optional greeting, and user override toggle."
     },
     "/questions/{questionId}": {
       "schema": { "$ref": "#/entities/Question" },

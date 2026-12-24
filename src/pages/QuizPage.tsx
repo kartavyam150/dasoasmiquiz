@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import confetti from 'canvas-confetti';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowLeft,
   ArrowRight,
@@ -11,11 +13,14 @@ import {
   Loader2,
   MessageCircle,
   Share2,
+  Sparkles,
   Trophy,
   XCircle,
 } from 'lucide-react';
 import { AppHeader } from '../components/AppHeader';
 import { StatusBanner } from '../components/StatusBanner';
+import { ThemeCardCorners, ThemeDivider, ThemeHeroBanner } from '../components/theme/ThemeDecor';
+import { useTheme } from '../context/ThemeContext';
 import { getFriendlyFirebaseError } from '../lib/firebase';
 import {
   buildSessionKey,
@@ -60,6 +65,7 @@ interface FormErrors {
 }
 
 export function QuizPage() {
+  const { effectiveGreeting, themeMeta } = useTheme();
   const [config, setConfig] = useState<QuizConfig>(DEFAULT_QUIZ_CONFIG);
   const [whatsappConfig, setWhatsappConfig] = useState<WhatsappConfig>(
     DEFAULT_WHATSAPP_CONFIG
@@ -92,6 +98,40 @@ export function QuizPage() {
     completedSummary !== null &&
     completedSummary.totalQuestions > 0 &&
     completedSummary.score === completedSummary.totalQuestions;
+
+  // Theme-matched celebration confetti for 100% Leaderboard Topper
+  useEffect(() => {
+    if (stage !== 'complete' || !isFullScore) return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    try {
+      const colors = themeMeta.confettiColors;
+      confetti({
+        particleCount: 70,
+        spread: 68,
+        origin: { y: 0.55 },
+        colors,
+      });
+      const t = window.setTimeout(() => {
+        confetti({
+          particleCount: 45,
+          angle: 60,
+          spread: 55,
+          origin: { x: 0.05, y: 0.65 },
+          colors,
+        });
+        confetti({
+          particleCount: 45,
+          angle: 120,
+          spread: 55,
+          origin: { x: 0.95, y: 0.65 },
+          colors,
+        });
+      }, 240);
+      return () => window.clearTimeout(t);
+    } catch {
+      // Ignore confetti errors safely
+    }
+  }, [stage, isFullScore, themeMeta.confettiColors]);
 
   const shareText = useMemo(() => {
     if (!completedSummary) return '';
@@ -389,7 +429,7 @@ export function QuizPage() {
       : 0;
 
   return (
-    <div className="min-h-screen bg-[#F6F7F9] flex flex-col">
+    <div className="min-h-screen flex flex-col">
       <AppHeader activeRoute="quiz" />
 
       <main
@@ -398,16 +438,27 @@ export function QuizPage() {
         }`}
       >
         {stage === 'loading' && (
-          <div className="flex flex-col items-center justify-center py-24 text-[#6B7280]">
-            <Loader2 className="h-6 w-6 animate-spin text-[#1E3A5F]" aria-hidden="true" />
+          <div className="flex flex-col items-center justify-center py-24 text-ink-muted">
+            <Loader2 className="h-6 w-6 animate-spin text-accent" aria-hidden="true" />
             <p className="mt-3 text-sm">Loading today’s quiz…</p>
           </div>
         )}
 
         {stage === 'register' && (
-          <div>
-            <div className="mb-8">
-              <p className="text-xs font-medium text-[#6B7280] tabular-nums">
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.28, ease: 'easeOut' }}
+          >
+            <div className="mb-7">
+              <ThemeHeroBanner />
+              {effectiveGreeting && !themeMeta.bannerImage && (
+                <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-accent/25 bg-accent-soft px-3 py-1 text-xs font-medium text-accent">
+                  <Sparkles className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  <span>{effectiveGreeting}</span>
+                </div>
+              )}
+              <p className="text-xs font-medium uppercase tracking-wider text-ink-muted tabular-nums">
                 {formatReadableDate(dateKey)}
                 <span className="mx-2" aria-hidden="true">·</span>
                 {config.questionCount} questions
@@ -420,12 +471,13 @@ export function QuizPage() {
                   </>
                 )}
               </p>
-              <h1 className="mt-2 font-serif text-3xl sm:text-4xl font-medium tracking-tight text-[#111827] [text-wrap:balance]">
+              <h1 className="mt-2 font-serif text-3xl sm:text-4xl font-semibold tracking-tight text-ink [text-wrap:balance]">
                 Today’s Daily Quiz
               </h1>
-              <p className="mt-2.5 text-sm sm:text-base text-[#4B5563] leading-relaxed max-w-[60ch]">
+              <p className="mt-2.5 text-sm sm:text-base text-ink-secondary leading-relaxed max-w-[60ch]">
                 Enter your details below to begin. One completed attempt is recorded per phone number each day.
               </p>
+              <ThemeDivider className="mt-5" />
             </div>
 
             {(loadError || actionError) && (
@@ -439,13 +491,14 @@ export function QuizPage() {
             <form
               onSubmit={handleStart}
               noValidate
-              className="rounded-xl border border-[#E4E7EC] bg-white p-6 sm:p-8"
+              className="theme-card rounded-2xl border p-5 sm:p-8"
             >
+              <ThemeCardCorners />
               <div className="space-y-5">
                 <div>
                   <label
                     htmlFor="participant-name"
-                    className="block text-sm font-medium text-[#111827]"
+                    className="block text-sm font-medium text-ink"
                   >
                     Full name
                   </label>
@@ -459,8 +512,8 @@ export function QuizPage() {
                       if (formErrors.name) setFormErrors((f) => ({ ...f, name: undefined }));
                     }}
                     placeholder="e.g., Aarav Sharma"
-                    className={`mt-1.5 block w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm text-[#111827] placeholder:text-[#9CA3AF] transition-colors ${
-                      formErrors.name ? 'border-[#DC2626]' : 'border-[#CBD2DB]'
+                    className={`mt-1.5 block w-full rounded-lg border bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted transition-colors ${
+                      formErrors.name ? 'border-[#DC2626]' : 'border-border-strong'
                     }`}
                   />
                   {formErrors.name && (
@@ -472,7 +525,7 @@ export function QuizPage() {
                   <div>
                     <label
                       htmlFor="participant-age"
-                      className="block text-sm font-medium text-[#111827]"
+                      className="block text-sm font-medium text-ink"
                     >
                       Age
                     </label>
@@ -489,8 +542,8 @@ export function QuizPage() {
                         if (formErrors.age) setFormErrors((f) => ({ ...f, age: undefined }));
                       }}
                       placeholder="e.g., 28"
-                      className={`mt-1.5 block w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm text-[#111827] tabular-nums placeholder:text-[#9CA3AF] transition-colors ${
-                        formErrors.age ? 'border-[#DC2626]' : 'border-[#CBD2DB]'
+                      className={`mt-1.5 block w-full rounded-lg border bg-surface px-3.5 py-2.5 text-sm text-ink tabular-nums placeholder:text-ink-muted transition-colors ${
+                        formErrors.age ? 'border-[#DC2626]' : 'border-border-strong'
                       }`}
                     />
                     {formErrors.age && (
@@ -501,7 +554,7 @@ export function QuizPage() {
                   <div>
                     <label
                       htmlFor="participant-gender"
-                      className="block text-sm font-medium text-[#111827]"
+                      className="block text-sm font-medium text-ink"
                     >
                       Gender
                     </label>
@@ -512,8 +565,8 @@ export function QuizPage() {
                         setGender(e.target.value as GenderOption);
                         if (formErrors.gender) setFormErrors((f) => ({ ...f, gender: undefined }));
                       }}
-                      className={`mt-1.5 block w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm text-[#111827] transition-colors ${
-                        formErrors.gender ? 'border-[#DC2626]' : 'border-[#CBD2DB]'
+                      className={`mt-1.5 block w-full rounded-lg border bg-surface px-3.5 py-2.5 text-sm text-ink transition-colors ${
+                        formErrors.gender ? 'border-[#DC2626]' : 'border-border-strong'
                       }`}
                     >
                       <option value="">Select gender</option>
@@ -532,7 +585,7 @@ export function QuizPage() {
                 <div>
                   <label
                     htmlFor="participant-phone"
-                    className="block text-sm font-medium text-[#111827]"
+                    className="block text-sm font-medium text-ink"
                   >
                     Phone number
                   </label>
@@ -548,8 +601,8 @@ export function QuizPage() {
                       if (formErrors.phone) setFormErrors((f) => ({ ...f, phone: undefined }));
                     }}
                     placeholder="e.g., 9876543210"
-                    className={`mt-1.5 block w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm text-[#111827] font-mono tabular-nums placeholder:font-sans placeholder:text-[#9CA3AF] transition-colors ${
-                      formErrors.phone ? 'border-[#DC2626]' : 'border-[#CBD2DB]'
+                    className={`mt-1.5 block w-full rounded-lg border bg-surface px-3.5 py-2.5 text-sm text-ink font-mono tabular-nums placeholder:font-sans placeholder:text-ink-muted transition-colors ${
+                      formErrors.phone ? 'border-[#DC2626]' : 'border-border-strong'
                     }`}
                   />
                   {formErrors.phone ? (
@@ -560,11 +613,11 @@ export function QuizPage() {
                       Please use a valid 10-digit phone number (starting with 6–9).
                     </p>
                   ) : (
-                    <p className="mt-1.5 text-xs text-[#6B7280]">
+                    <p className="mt-1.5 text-xs text-ink-muted">
                       {normalizedPhonePreview && isValidNormalizedPhone(normalizedPhonePreview) ? (
                         <>
                           Attempt key:{' '}
-                          <span className="font-mono tabular-nums text-[#4B5563]">
+                          <span className="font-mono tabular-nums text-ink-secondary">
                             {normalizedPhonePreview}
                           </span>
                           {' · '}kept private from other participants.
@@ -577,14 +630,14 @@ export function QuizPage() {
                 </div>
               </div>
 
-              <div className="mt-7 pt-5 border-t border-[#E4E7EC] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                <p className="text-xs text-[#6B7280]">
+              <div className="mt-7 pt-5 border-t border-border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <p className="text-xs text-ink-muted">
                   Your score is shown immediately upon submission.
                 </p>
                 <button
                   type="submit"
                   disabled={starting}
-                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-[#1E3A5F] px-6 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#162C47] disabled:opacity-60 whitespace-nowrap"
+                  className="theme-btn inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-accent px-6 py-2.5 text-sm font-medium text-accent-fg transition-colors hover:bg-accent-hover disabled:opacity-60 whitespace-nowrap"
                 >
                   {starting ? (
                     <>
@@ -600,27 +653,32 @@ export function QuizPage() {
                 </button>
               </div>
             </form>
-          </div>
+          </motion.div>
         )}
 
         {stage === 'blocked' && (
-          <div className="rounded-xl border border-[#E4E7EC] bg-white p-8 sm:p-10 text-center">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[#EEF2F7] text-[#1E3A5F]">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.98 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.25, ease: 'easeOut' }}
+            className="theme-card rounded-2xl border p-8 sm:p-10 text-center"
+          >
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-accent-soft text-accent">
               <CalendarDays className="h-5 w-5" aria-hidden="true" />
             </div>
-            <h1 className="mt-5 font-serif text-2xl sm:text-3xl font-medium text-[#111827] [text-wrap:balance]">
+            <h1 className="mt-5 font-serif text-2xl sm:text-3xl font-medium text-ink [text-wrap:balance]">
               You have already completed today’s quiz
             </h1>
-            <p className="mt-3 text-sm leading-relaxed text-[#4B5563] max-w-md mx-auto">
+            <p className="mt-3 text-sm leading-relaxed text-ink-secondary max-w-md mx-auto">
               An attempt for{' '}
-              <span className="font-mono tabular-nums text-[#111827]">
+              <span className="font-mono tabular-nums text-ink">
                 {blockedPhone || 'this phone number'}
               </span>{' '}
               has already been recorded for{' '}
-              <span className="font-medium text-[#111827]">{formatReadableDate(dateKey)}</span>.
+              <span className="font-medium text-ink">{formatReadableDate(dateKey)}</span>.
               Please come back tomorrow for a fresh set of questions.
             </p>
-            <p className="mt-2 text-xs text-[#6B7280]">
+            <p className="mt-2 text-xs text-ink-muted">
               Daily reset follows {config.timezone}.
             </p>
             <button
@@ -629,11 +687,11 @@ export function QuizPage() {
                 setActionError(null);
                 setStage('register');
               }}
-              className="mt-7 inline-flex min-h-[42px] items-center justify-center rounded-lg border border-[#CBD2DB] bg-white px-5 py-2 text-sm font-medium text-[#111827] transition-colors hover:bg-[#F0F2F5]"
+              className="mt-7 inline-flex min-h-[42px] items-center justify-center rounded-lg border border-border-strong bg-surface px-5 py-2 text-sm font-medium text-ink transition-colors hover:bg-surface-muted"
             >
               Use a different phone number
             </button>
-          </div>
+          </motion.div>
         )}
 
         {(stage === 'quiz' || stage === 'submitting') && session && currentQuestion && (
@@ -652,10 +710,10 @@ export function QuizPage() {
 
             {/* Progress Header */}
             <div className="mb-5 flex items-center justify-between gap-4">
-              <div className="text-sm font-medium text-[#111827] tabular-nums">
+              <div className="text-sm font-medium text-ink tabular-nums">
                 Question {session.currentIndex + 1} of {totalCount}
-                <span className="mx-2 text-[#CBD2DB]" aria-hidden="true">·</span>
-                <span className="font-normal text-[#6B7280]">
+                <span className="mx-2 text-border-strong" aria-hidden="true">·</span>
+                <span className="font-normal text-ink-muted">
                   {answeredCount} answered
                 </span>
               </div>
@@ -663,7 +721,7 @@ export function QuizPage() {
               {remainingSeconds !== null && (
                 <div
                   className={`inline-flex items-center gap-1.5 font-mono text-sm font-medium tabular-nums ${
-                    remainingSeconds <= 15 ? 'text-[#991B1B]' : 'text-[#1E3A5F]'
+                    remainingSeconds <= 15 ? 'text-[#991B1B]' : 'text-accent'
                   }`}
                   aria-live="polite"
                 >
@@ -673,24 +731,36 @@ export function QuizPage() {
               )}
             </div>
 
-            <div className="mb-6 h-1.5 w-full overflow-hidden rounded-full bg-[#E4E7EC]">
-              <div
-                className="h-full bg-[#1E3A5F] transition-[width] duration-200"
-                style={{ width: `${progressPercent}%` }}
+            <div className="mb-6 h-2 w-full overflow-hidden rounded-full bg-surface-muted">
+              <motion.div
+                className="h-full rounded-full bg-accent"
+                initial={false}
+                animate={{ width: `${progressPercent}%` }}
+                transition={{ duration: 0.3, ease: 'easeOut' }}
               />
             </div>
 
-            {/* Question Card */}
-            <div className="rounded-xl border border-[#E4E7EC] bg-white p-6 sm:p-8">
+            {/* Question Card with smooth transition */}
+            <div className="overflow-x-clip -mx-1.5 px-1.5 py-2">
+            <AnimatePresence mode="wait">
+            <motion.div
+              key={currentQuestion.id}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.18, ease: 'easeOut' }}
+              className="theme-card rounded-2xl border p-5 sm:p-8"
+            >
+              <ThemeCardCorners />
               {(currentQuestion.category || currentQuestion.difficulty) && (
-                <p className="mb-3 text-xs text-[#6B7280]">
+                <p className="mb-3 inline-flex items-center rounded-full border border-border bg-surface-muted/70 px-2.5 py-0.5 text-[11px] font-medium text-ink-muted">
                   {[currentQuestion.category, currentQuestion.difficulty]
                     .filter(Boolean)
                     .join(' · ')}
                 </p>
               )}
 
-              <h2 className="font-serif text-xl sm:text-2xl font-medium leading-relaxed text-[#111827]">
+              <h2 className="font-serif text-xl sm:text-2xl font-medium leading-relaxed text-ink">
                 {currentQuestion.text}
               </h2>
 
@@ -701,24 +771,25 @@ export function QuizPage() {
                   const letter = String.fromCharCode(65 + displayIdx);
 
                   return (
-                    <button
+                    <motion.button
                       key={`${currentQuestion.id}-${canonicalIdx}`}
+                      whileTap={{ scale: 0.99 }}
                       type="button"
                       role="radio"
                       aria-checked={isSelected}
                       disabled={stage === 'submitting'}
                       onClick={() => handleSelectOption(canonicalIdx)}
-                      className={`w-full min-h-[52px] flex items-start gap-3.5 rounded-lg border px-4 py-3.5 text-left transition-colors ${
+                      className={`theme-option w-full min-h-[52px] flex items-start gap-3.5 rounded-xl border px-4 py-3.5 text-left transition-colors ${
                         isSelected
-                          ? 'border-[#1E3A5F] bg-[#EEF2F7] text-[#111827]'
-                          : 'border-[#E4E7EC] bg-white text-[#111827] hover:border-[#CBD2DB] hover:bg-[#F9FAFB]'
+                          ? 'border-accent bg-accent-soft text-ink shadow-xs'
+                          : 'border-border bg-surface text-ink hover:border-border-strong hover:bg-surface-muted/60'
                       }`}
                     >
                       <span
                         className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md border font-mono text-xs font-medium ${
                           isSelected
-                            ? 'border-[#1E3A5F] bg-[#1E3A5F] text-white'
-                            : 'border-[#CBD2DB] bg-white text-[#4B5563]'
+                            ? 'border-accent bg-accent text-accent-fg'
+                            : 'border-border-strong bg-surface text-ink-secondary'
                         }`}
                       >
                         {letter}
@@ -726,18 +797,18 @@ export function QuizPage() {
                       <span className="text-sm sm:text-[15px] leading-relaxed">
                         {optionText}
                       </span>
-                    </button>
+                    </motion.button>
                   );
                 })}
               </div>
 
               {/* Navigation Footer */}
-              <div className="mt-8 pt-5 border-t border-[#E4E7EC] flex items-center justify-between gap-4">
+              <div className="mt-8 pt-5 border-t border-border flex items-center justify-between gap-4">
                 <button
                   type="button"
                   onClick={() => moveToQuestion(session.currentIndex - 1)}
                   disabled={session.currentIndex === 0 || stage === 'submitting'}
-                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg border border-[#E4E7EC] bg-white px-4 py-2 text-sm font-medium text-[#111827] transition-colors hover:bg-[#F0F2F5] disabled:opacity-40 whitespace-nowrap"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-border bg-surface px-4 py-2 text-sm font-medium text-ink transition-colors hover:bg-surface-muted disabled:opacity-40 whitespace-nowrap"
                 >
                   <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                   Back
@@ -748,7 +819,7 @@ export function QuizPage() {
                     type="button"
                     onClick={() => moveToQuestion(session.currentIndex + 1)}
                     disabled={stage === 'submitting'}
-                    className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-[#1E3A5F] px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-[#162C47] disabled:opacity-60 whitespace-nowrap"
+                    className="theme-btn inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-accent px-5 py-2 text-sm font-medium text-accent-fg transition-colors hover:bg-accent-hover disabled:opacity-60 whitespace-nowrap"
                   >
                     Next
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -758,7 +829,7 @@ export function QuizPage() {
                     type="button"
                     onClick={handleSubmitQuiz}
                     disabled={stage === 'submitting'}
-                    className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-[#1E3A5F] px-6 py-2 text-sm font-medium text-white transition-colors hover:bg-[#162C47] disabled:opacity-60 whitespace-nowrap"
+                    className="theme-btn inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-accent px-6 py-2 text-sm font-medium text-accent-fg transition-colors hover:bg-accent-hover disabled:opacity-60 whitespace-nowrap"
                   >
                     {stage === 'submitting' ? (
                       <>
@@ -771,6 +842,8 @@ export function QuizPage() {
                   </button>
                 )}
               </div>
+            </motion.div>
+            </AnimatePresence>
             </div>
 
             {/* Subtle Question Jumper */}
@@ -787,10 +860,10 @@ export function QuizPage() {
                     aria-label={`Go to question ${idx + 1}${answered ? ' (answered)' : ''}`}
                     className={`h-8 w-8 rounded-md font-mono text-xs tabular-nums transition-colors border ${
                       isCurrent
-                        ? 'border-[#1E3A5F] bg-[#1E3A5F] text-white'
+                        ? 'border-accent bg-accent text-accent-fg'
                         : answered
-                          ? 'border-[#CBD2DB] bg-[#EEF2F7] text-[#1E3A5F]'
-                          : 'border-[#E4E7EC] bg-white text-[#6B7280] hover:border-[#CBD2DB]'
+                          ? 'border-border-strong bg-accent-soft text-accent'
+                          : 'border-border bg-surface text-ink-muted hover:border-border-strong'
                     }`}
                   >
                     {idx + 1}
@@ -802,17 +875,23 @@ export function QuizPage() {
         )}
 
         {stage === 'complete' && completedSummary && (
-          <div className="space-y-5">
-            <div className="rounded-xl border border-[#E4E7EC] bg-white p-5 sm:p-8 text-center">
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3, ease: 'easeOut' }}
+            className="space-y-5"
+          >
+            <div className="theme-card rounded-2xl border p-5 sm:p-8 text-center">
+              <ThemeCardCorners />
               <div className="mx-auto flex h-9 w-9 items-center justify-center rounded-lg bg-[#F0FDF4] text-[#166534]">
                 <CheckCircle2 className="h-4.5 w-4.5" aria-hidden="true" />
               </div>
-              <p className="mt-2.5 text-xs text-[#6B7280]">
+              <p className="mt-2.5 text-xs text-ink-muted">
                 {formatReadableDate(completedSummary.dateKey)}
                 <span className="mx-1.5" aria-hidden="true">·</span>
                 Quiz completed
               </p>
-              <h1 className="mt-0.5 font-serif text-2xl sm:text-3xl font-medium text-[#111827] leading-tight">
+              <h1 className="mt-0.5 font-serif text-2xl sm:text-3xl font-medium text-ink leading-tight">
                 Thank you, {completedSummary.participantName}
               </h1>
 
@@ -823,30 +902,30 @@ export function QuizPage() {
                 </div>
               )}
 
-              <div className="mt-5 grid grid-cols-3 gap-2 sm:gap-6 border-t border-b border-[#E4E7EC] py-3.5 sm:py-5">
+              <div className="mt-5 grid grid-cols-3 gap-2 sm:gap-6 border-t border-b border-border py-3.5 sm:py-5">
                 <div>
-                  <p className="text-[11px] sm:text-xs text-[#6B7280]">Score</p>
-                  <p className="mt-0.5 font-mono text-lg sm:text-2xl font-semibold text-[#111827] tabular-nums whitespace-nowrap">
+                  <p className="text-[11px] sm:text-xs text-ink-muted">Score</p>
+                  <p className="mt-0.5 font-mono text-lg sm:text-2xl font-semibold text-ink tabular-nums whitespace-nowrap">
                     {completedSummary.score}/{completedSummary.totalQuestions}
                   </p>
                 </div>
-                <div className="border-x border-[#E4E7EC] px-1">
-                  <p className="text-[11px] sm:text-xs text-[#6B7280]">Percentage</p>
-                  <p className="mt-0.5 font-mono text-lg sm:text-2xl font-semibold text-[#111827] tabular-nums whitespace-nowrap">
+                <div className="border-x border-border px-1">
+                  <p className="text-[11px] sm:text-xs text-ink-muted">Percentage</p>
+                  <p className="mt-0.5 font-mono text-lg sm:text-2xl font-semibold text-ink tabular-nums whitespace-nowrap">
                     {Number.isInteger(completedSummary.percentage)
                       ? `${completedSummary.percentage}%`
                       : `${completedSummary.percentage.toFixed(1)}%`}
                   </p>
                 </div>
                 <div>
-                  <p className="text-[11px] sm:text-xs text-[#6B7280]">Time taken</p>
-                  <p className="mt-0.5 font-mono text-lg sm:text-2xl font-semibold text-[#111827] tabular-nums whitespace-nowrap">
+                  <p className="text-[11px] sm:text-xs text-ink-muted">Time taken</p>
+                  <p className="mt-0.5 font-mono text-lg sm:text-2xl font-semibold text-ink tabular-nums whitespace-nowrap">
                     {formatDuration(completedSummary.durationSeconds)}
                   </p>
                 </div>
               </div>
 
-              <p className="mt-4 text-xs sm:text-sm text-[#4B5563]">
+              <p className="mt-4 text-xs sm:text-sm text-ink-secondary">
                 Response recorded. Come back tomorrow ({completedSummary.timezone}) for the next daily quiz.
               </p>
 
@@ -860,7 +939,7 @@ export function QuizPage() {
                     href={whatsappConfig.groupUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-2.5 inline-flex w-full min-h-[42px] items-center justify-center gap-2 rounded-lg bg-[#166534] px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#14532D] whitespace-nowrap"
+                    className="mt-2.5 inline-flex w-full min-h-[42px] items-center justify-center gap-2 rounded-lg bg-[#166534] px-4 py-2 text-xs sm:text-sm font-semibold text-white transition-colors hover:bg-[#14532D] text-center"
                   >
                     <MessageCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>Join Our WhatsApp Group</span>
@@ -875,7 +954,7 @@ export function QuizPage() {
                   href={`https://wa.me/?text=${encodeURIComponent(shareText)}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg bg-[#1E3A5F] px-3 py-2 text-xs sm:text-sm font-medium text-white transition-colors hover:bg-[#162C47] whitespace-nowrap"
+                  className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-xs sm:text-sm font-medium text-accent-fg transition-colors hover:bg-accent-hover whitespace-nowrap"
                 >
                   <Share2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span>Share Score</span>
@@ -883,7 +962,7 @@ export function QuizPage() {
                 <button
                   type="button"
                   onClick={handleCopyScore}
-                  className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg border border-[#CBD2DB] bg-white px-3 py-2 text-xs sm:text-sm font-medium text-[#111827] transition-colors hover:bg-[#F0F2F5] whitespace-nowrap"
+                  className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg border border-border-strong bg-surface px-3 py-2 text-xs sm:text-sm font-medium text-ink transition-colors hover:bg-surface-muted whitespace-nowrap"
                 >
                   {copiedScore ? (
                     <>
@@ -903,20 +982,20 @@ export function QuizPage() {
             {completedSummary.showAnswerReview &&
               completedSummary.reviewItems &&
               completedSummary.reviewItems.length > 0 && (
-                <section className="rounded-xl border border-[#E4E7EC] bg-white p-6 sm:p-8">
-                  <h2 className="text-base font-semibold text-[#111827]">
+                <section className="rounded-xl border border-border bg-surface p-6 sm:p-8">
+                  <h2 className="text-base font-semibold text-ink">
                     Answer review
                   </h2>
-                  <p className="mt-1 text-xs text-[#6B7280]">
+                  <p className="mt-1 text-xs text-ink-muted">
                     Your selected answer compared with the correct answer for each question.
                   </p>
 
-                  <div className="mt-6 divide-y divide-[#E4E7EC]">
+                  <div className="mt-6 divide-y divide-border">
                     {completedSummary.reviewItems.map((item, idx) => (
                       <div key={item.questionId} className="py-5 first:pt-0 last:pb-0">
                         <div className="flex items-start justify-between gap-4">
-                          <p className="font-serif text-base text-[#111827] leading-relaxed">
-                            <span className="mr-2 font-mono text-xs text-[#6B7280] tabular-nums">
+                          <p className="font-serif text-base text-ink leading-relaxed">
+                            <span className="mr-2 font-mono text-xs text-ink-muted tabular-nums">
                               {idx + 1}.
                             </span>
                             {item.text}
@@ -941,9 +1020,9 @@ export function QuizPage() {
                         </div>
 
                         <div className="mt-3 space-y-1 text-sm">
-                          <p className="text-[#4B5563]">
+                          <p className="text-ink-secondary">
                             Your answer:{' '}
-                            <span className="font-medium text-[#111827]">
+                            <span className="font-medium text-ink">
                               {item.selectedIndex >= 0
                                 ? item.options[item.selectedIndex]
                                 : 'Unanswered'}
@@ -958,7 +1037,7 @@ export function QuizPage() {
                             </p>
                           )}
                           {item.explanation && (
-                            <p className="mt-1.5 text-xs leading-relaxed text-[#6B7280]">
+                            <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">
                               {item.explanation}
                             </p>
                           )}
@@ -968,7 +1047,7 @@ export function QuizPage() {
                   </div>
                 </section>
               )}
-          </div>
+          </motion.div>
         )}
       </main>
     </div>

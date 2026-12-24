@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Check, Copy, Loader2, LogOut, RefreshCw, ShieldAlert } from 'lucide-react';
 import { AppHeader } from '../components/AppHeader';
 import { StatusBanner } from '../components/StatusBanner';
+import { ThemeCardCorners } from '../components/theme/ThemeDecor';
 import type { AuthState } from '../hooks/useAuth';
 
 interface AdminLoginPageProps {
@@ -49,41 +50,41 @@ export function AdminLoginPage({ authState }: AdminLoginPageProps) {
     authState.user && !authState.isAdmin && !authState.checkingAdmin;
 
   return (
-    <div className="min-h-screen bg-[#F6F7F9] flex flex-col">
+    <div className="min-h-screen flex flex-col">
       <AppHeader activeRoute="login" />
 
       <main className="flex-1 flex items-center justify-center px-4 py-12 sm:px-6">
         <div className="w-full max-w-md">
           {signedInNotAdmin ? (
-            <div className="rounded-xl border border-[#E4E7EC] bg-white p-7 sm:p-8">
+            <div className="theme-card rounded-2xl border p-7 sm:p-8">
               <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#FFFBEB] text-[#92400E]">
                 <ShieldAlert className="h-5 w-5" aria-hidden="true" />
               </div>
-              <h1 className="mt-4 text-xl font-semibold text-[#111827]">
+              <h1 className="mt-4 text-xl font-semibold text-ink">
                 Admin record not found
               </h1>
-              <p className="mt-2 text-sm leading-relaxed text-[#4B5563]">
+              <p className="mt-2 text-sm leading-relaxed text-ink-secondary">
                 You are signed in as{' '}
-                <span className="font-medium text-[#111827]">
+                <span className="font-medium text-ink">
                   {authState.user?.email}
                 </span>
                 , but no matching document exists in{' '}
-                <code className="rounded bg-[#F0F2F5] px-1.5 py-0.5 font-mono text-xs text-[#111827]">
+                <code className="rounded bg-surface-muted px-1.5 py-0.5 font-mono text-xs text-ink">
                   admins/{'{uid}'}
                 </code>
                 .
               </p>
 
-              <div className="mt-5 rounded-lg border border-[#E4E7EC] bg-[#F6F7F9] p-3.5">
-                <p className="text-xs text-[#6B7280]">Your Firebase Auth UID</p>
+              <div className="mt-5 rounded-lg border border-border bg-surface-muted/60 p-3.5">
+                <p className="text-xs text-ink-muted">Your Firebase Auth UID</p>
                 <div className="mt-1.5 flex items-center justify-between gap-2">
-                  <code className="truncate font-mono text-xs text-[#111827]">
+                  <code className="truncate font-mono text-xs text-ink">
                     {authState.user?.uid}
                   </code>
                   <button
                     type="button"
                     onClick={handleCopyUid}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-md border border-[#CBD2DB] bg-white px-2.5 py-1 text-xs font-medium text-[#111827] hover:bg-[#F0F2F5]"
+                    className="inline-flex shrink-0 items-center gap-1 rounded-md border border-border-strong bg-surface px-2.5 py-1 text-xs font-medium text-ink hover:bg-surface-muted"
                   >
                     {copied ? (
                       <>
@@ -100,18 +101,18 @@ export function AdminLoginPage({ authState }: AdminLoginPageProps) {
                 </div>
               </div>
 
-              <p className="mt-4 text-xs leading-relaxed text-[#6B7280]">
+              <p className="mt-4 text-xs leading-relaxed text-ink-muted">
                 In Firebase Console → Firestore, create collection{' '}
-                <code className="font-mono text-[#111827]">admins</code>, add a document using the UID above as the Document ID, and set fields{' '}
-                <code className="font-mono text-[#111827]">email</code> (string) and{' '}
-                <code className="font-mono text-[#111827]">role: "admin"</code>.
+                <code className="font-mono text-ink">admins</code>, add a document using the UID above as the Document ID, and set fields{' '}
+                <code className="font-mono text-ink">email</code> (string) and{' '}
+                <code className="font-mono text-ink">role: "admin"</code>.
               </p>
 
               <div className="mt-6 flex flex-wrap items-center gap-3">
                 <button
                   type="button"
                   onClick={authState.refreshAdminCheck}
-                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-[#1E3A5F] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#162C47] transition-colors whitespace-nowrap"
+                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-medium text-accent-fg hover:bg-accent-hover transition-colors whitespace-nowrap"
                 >
                   <RefreshCw className="h-4 w-4" aria-hidden="true" />
                   Re-check Access
@@ -119,7 +120,7 @@ export function AdminLoginPage({ authState }: AdminLoginPageProps) {
                 <button
                   type="button"
                   onClick={authState.logOut}
-                  className="inline-flex items-center justify-center gap-2 rounded-lg border border-[#E4E7EC] bg-white px-4 py-2.5 text-sm font-medium text-[#111827] hover:bg-[#F0F2F5] transition-colors whitespace-nowrap"
+                  className="inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-surface px-4 py-2.5 text-sm font-medium text-ink hover:bg-surface-muted transition-colors whitespace-nowrap"
                 >
                   <LogOut className="h-4 w-4" aria-hidden="true" />
                   Sign Out
@@ -127,13 +128,16 @@ export function AdminLoginPage({ authState }: AdminLoginPageProps) {
               </div>
             </div>
           ) : (
-            <div className="rounded-xl border border-[#E4E7EC] bg-white p-7 sm:p-8">
-              <p className="text-xs font-medium text-[#6B7280]">Dasoasmi Administration</p>
-              <h1 className="mt-1.5 text-2xl font-semibold tracking-tight text-[#111827]">
+            <div className="theme-card rounded-2xl border p-7 sm:p-8">
+              <ThemeCardCorners />
+              <p className="text-xs font-medium uppercase tracking-wider text-ink-muted">
+                Dasoasmi Administration
+              </p>
+              <h1 className="mt-1.5 text-2xl font-semibold tracking-tight text-ink">
                 Admin Sign In
               </h1>
-              <p className="mt-2 text-sm text-[#4B5563]">
-                Sign in with your administrator email and password to manage quiz settings, questions, and participant entries.
+              <p className="mt-2 text-sm text-ink-secondary">
+                Sign in with your administrator email and password to manage quiz settings, questions, themes, and participant entries.
               </p>
 
               {(formError || authState.error) && (
@@ -148,7 +152,7 @@ export function AdminLoginPage({ authState }: AdminLoginPageProps) {
                 <div>
                   <label
                     htmlFor="admin-email"
-                    className="block text-sm font-medium text-[#111827]"
+                    className="block text-sm font-medium text-ink"
                   >
                     Email address
                   </label>
@@ -159,14 +163,14 @@ export function AdminLoginPage({ authState }: AdminLoginPageProps) {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="admin@example.com"
-                    className="mt-1.5 block w-full rounded-lg border border-[#CBD2DB] bg-white px-3.5 py-2.5 text-sm text-[#111827] placeholder:text-[#9CA3AF]"
+                    className="mt-1.5 block w-full rounded-xl border border-border-strong bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted"
                   />
                 </div>
 
                 <div>
                   <label
                     htmlFor="admin-password"
-                    className="block text-sm font-medium text-[#111827]"
+                    className="block text-sm font-medium text-ink"
                   >
                     Password
                   </label>
@@ -177,14 +181,14 @@ export function AdminLoginPage({ authState }: AdminLoginPageProps) {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Enter password"
-                    className="mt-1.5 block w-full rounded-lg border border-[#CBD2DB] bg-white px-3.5 py-2.5 text-sm text-[#111827] placeholder:text-[#9CA3AF]"
+                    className="mt-1.5 block w-full rounded-xl border border-border-strong bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={submitting || authState.checkingAdmin}
-                  className="mt-2 flex w-full min-h-[44px] items-center justify-center gap-2 rounded-lg bg-[#1E3A5F] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#162C47] disabled:opacity-60"
+                  className="theme-btn mt-2 flex w-full min-h-[44px] items-center justify-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-medium text-accent-fg transition-colors hover:bg-accent-hover disabled:opacity-60"
                 >
                   {submitting || authState.checkingAdmin ? (
                     <>

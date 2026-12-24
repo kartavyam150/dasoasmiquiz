@@ -14,8 +14,8 @@ const TONE_STYLES: Record<
   { wrap: string; iconColor: string; Icon: typeof Info }
 > = {
   info: {
-    wrap: 'bg-[#EEF2F7] border-[#CBD2DB] text-[#1E3A5F]',
-    iconColor: 'text-[#1E3A5F]',
+    wrap: 'bg-accent-soft border-accent/30 text-ink',
+    iconColor: 'text-accent',
     Icon: Info,
   },
   success: {
@@ -45,7 +45,7 @@ export function StatusBanner({
   return (
     <div
       role={tone === 'error' ? 'alert' : 'status'}
-      className={`flex items-start gap-3 rounded-lg border px-4 py-3 text-sm ${wrap} ${className}`}
+      className={`flex items-start gap-3 rounded-xl border px-4 py-3 text-sm ${wrap} ${className}`}
     >
       <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${iconColor}`} aria-hidden="true" />
       <div className="min-w-0 leading-relaxed">

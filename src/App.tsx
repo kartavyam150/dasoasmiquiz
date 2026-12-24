@@ -2,6 +2,8 @@ import { useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { ThemeBackdrop } from './components/theme/ThemeDecor';
+import { ThemeProvider } from './context/ThemeContext';
 import { useAuth } from './hooks/useAuth';
 import { testConnection } from './lib/firebase';
 import { AboutPage } from './pages/AboutPage';
@@ -15,8 +17,8 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 
   if (!authState.authReady) {
     return (
-      <div className="min-h-screen bg-[#F6F7F9] flex flex-col items-center justify-center text-[#6B7280]">
-        <Loader2 className="h-6 w-6 animate-spin text-[#1E3A5F]" aria-hidden="true" />
+      <div className="min-h-screen bg-canvas flex flex-col items-center justify-center text-ink-muted">
+        <Loader2 className="h-6 w-6 animate-spin text-accent" aria-hidden="true" />
         <p className="mt-3 text-sm">Checking administrator session…</p>
       </div>
     );
@@ -34,8 +36,8 @@ function AdminRoute() {
 
   if (!authState.authReady) {
     return (
-      <div className="min-h-screen bg-[#F6F7F9] flex flex-col items-center justify-center text-[#6B7280]">
-        <Loader2 className="h-6 w-6 animate-spin text-[#1E3A5F]" aria-hidden="true" />
+      <div className="min-h-screen bg-canvas flex flex-col items-center justify-center text-ink-muted">
+        <Loader2 className="h-6 w-6 animate-spin text-accent" aria-hidden="true" />
         <p className="mt-3 text-sm">Checking administrator session…</p>
       </div>
     );
@@ -55,22 +57,27 @@ export default function App() {
 
   return (
     <ErrorBoundary>
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<QuizPage />} />
-          <Route path="/about" element={<AboutPage />} />
-          <Route
-            path="/poster"
-            element={
-              <ProtectedRoute>
-                <PosterPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route path="/admin" element={<AdminRoute />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </BrowserRouter>
+      <ThemeProvider>
+        <ThemeBackdrop />
+        <div className="relative z-10">
+          <BrowserRouter>
+            <Routes>
+              <Route path="/" element={<QuizPage />} />
+              <Route path="/about" element={<AboutPage />} />
+              <Route
+                path="/poster"
+                element={
+                  <ProtectedRoute>
+                    <PosterPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route path="/admin" element={<AdminRoute />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </BrowserRouter>
+        </div>
+      </ThemeProvider>
     </ErrorBoundary>
   );
 }

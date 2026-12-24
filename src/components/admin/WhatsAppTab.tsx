@@ -75,18 +75,18 @@ export function WhatsAppTab({ config, onConfigSaved }: WhatsAppTabProps) {
 
       <form
         onSubmit={handleSave}
-        className="rounded-xl border border-[#E4E7EC] bg-white p-6 space-y-6"
+        className="rounded-xl border border-border bg-surface p-6 space-y-6"
       >
-        <div className="border-b border-[#E4E7EC] pb-4">
+        <div className="border-b border-border pb-4">
           <div className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#F0FDF4] text-[#166534]">
               <MessageCircle className="h-4 w-4" aria-hidden="true" />
             </div>
             <div>
-              <h2 className="text-base font-semibold text-[#111827]">
+              <h2 className="text-base font-semibold text-ink">
                 WhatsApp Group Settings
               </h2>
-              <p className="text-xs text-[#6B7280]">
+              <p className="text-xs text-ink-muted">
                 Update the invite link shown on the quiz completion screen and About page anytime.
               </p>
             </div>
@@ -104,7 +104,7 @@ export function WhatsAppTab({ config, onConfigSaved }: WhatsAppTabProps) {
         <div>
           <label
             htmlFor="whatsapp-group-url"
-            className="block text-sm font-medium text-[#111827]"
+            className="block text-sm font-medium text-ink"
           >
             WhatsApp group or channel invite link
           </label>
@@ -117,7 +117,7 @@ export function WhatsAppTab({ config, onConfigSaved }: WhatsAppTabProps) {
               if (feedback) setFeedback(null);
             }}
             placeholder="https://chat.whatsapp.com/..."
-            className="mt-1.5 block w-full rounded-lg border border-[#CBD2DB] bg-white px-3.5 py-2.5 font-mono text-sm text-[#111827] placeholder:font-sans placeholder:text-[#9CA3AF]"
+            className="mt-1.5 block w-full rounded-lg border border-border-strong bg-surface px-3.5 py-2.5 font-mono text-sm text-ink placeholder:font-sans placeholder:text-ink-muted"
           />
           {trimmedUrl && !isValidUrl ? (
             <p className="mt-1.5 text-xs text-[#991B1B]">
@@ -128,17 +128,17 @@ export function WhatsAppTab({ config, onConfigSaved }: WhatsAppTabProps) {
               Heads up: this does not look like a standard WhatsApp invite URL (`chat.whatsapp.com` or `whatsapp.com/channel`).
             </p>
           ) : (
-            <p className="mt-1.5 text-xs text-[#6B7280]">
+            <p className="mt-1.5 text-xs text-ink-muted">
               Supports WhatsApp group invites (`https://chat.whatsapp.com/...`) and WhatsApp Channels (`https://whatsapp.com/channel/...`).
             </p>
           )}
         </div>
 
         {trimmedUrl && isValidUrl && (
-          <div className="rounded-lg border border-[#E4E7EC] bg-[#F6F7F9] p-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="rounded-lg border border-border bg-canvas p-4 flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0 flex-1">
-              <p className="text-xs font-medium text-[#111827]">Live preview link</p>
-              <p className="mt-0.5 truncate font-mono text-xs text-[#4B5563]">
+              <p className="text-xs font-medium text-ink">Live preview link</p>
+              <p className="mt-0.5 truncate font-mono text-xs text-ink-secondary">
                 {trimmedUrl}
               </p>
             </div>
@@ -154,7 +154,7 @@ export function WhatsAppTab({ config, onConfigSaved }: WhatsAppTabProps) {
           </div>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E4E7EC] pt-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
           <button
             type="button"
             onClick={() => {
@@ -162,7 +162,7 @@ export function WhatsAppTab({ config, onConfigSaved }: WhatsAppTabProps) {
               setEnabled(true);
               setFeedback(null);
             }}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#E4E7EC] bg-white px-3.5 py-2 text-xs font-medium text-[#4B5563] hover:bg-[#F0F2F5]"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3.5 py-2 text-xs font-medium text-ink-secondary hover:bg-surface-muted"
           >
             <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
             Reset Default
@@ -171,7 +171,7 @@ export function WhatsAppTab({ config, onConfigSaved }: WhatsAppTabProps) {
           <button
             type="submit"
             disabled={saving}
-            className="inline-flex items-center gap-2 rounded-lg bg-[#1E3A5F] px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-[#162C47] disabled:opacity-60"
+            className="inline-flex items-center gap-2 rounded-lg bg-accent px-5 py-2 text-sm font-medium text-accent-fg transition-colors hover:bg-accent-hover disabled:opacity-60"
           >
             {saving ? (
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />

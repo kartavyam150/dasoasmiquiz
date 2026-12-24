@@ -1,30 +1,346 @@
 @import "tailwindcss";
 
-@theme {
-  --font-sans: "Plus Jakarta Sans", "Noto Sans Devanagari", ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-serif: "Lora", "Noto Serif Devanagari", ui-serif, Georgia, Cambria, serif;
+@theme inline {
+  --font-sans: var(--theme-font-body);
+  --font-serif: var(--theme-font-display);
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  --color-canvas: #F6F7F9;
-  --color-surface: #FFFFFF;
-  --color-surface-muted: #F0F2F5;
-  --color-border: #E4E7EC;
-  --color-border-strong: #CBD2DB;
-  --color-ink: #111827;
-  --color-ink-secondary: #4B5563;
-  --color-ink-muted: #6B7280;
-  --color-accent: #1E3A5F;
-  --color-accent-hover: #162C47;
-  --color-accent-soft: #EEF2F7;
+  --color-canvas: var(--theme-canvas);
+  --color-surface: var(--theme-surface);
+  --color-surface-elevated: var(--theme-surface-elevated);
+  --color-surface-muted: var(--theme-surface-muted);
+  --color-border: var(--theme-border);
+  --color-border-strong: var(--theme-border-strong);
+  --color-ink: var(--theme-ink);
+  --color-ink-secondary: var(--theme-ink-secondary);
+  --color-ink-muted: var(--theme-ink-muted);
+  --color-accent: var(--theme-accent);
+  --color-accent-hover: var(--theme-accent-hover);
+  --color-accent-soft: var(--theme-accent-soft);
+  --color-accent-fg: var(--theme-accent-fg);
+}
+
+/* 1. Classic (Default) — Clean cool-white & deep navy */
+:root,
+[data-theme="classic"] {
+  --theme-font-display: "Lora", "Noto Serif Devanagari", ui-serif, Georgia, Cambria, serif;
+  --theme-font-body: "Plus Jakarta Sans", "Noto Sans Devanagari", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --theme-canvas: #f6f7f9;
+  --theme-surface: #ffffff;
+  --theme-surface-elevated: #ffffff;
+  --theme-surface-muted: #f0f2f5;
+  --theme-border: #e4e7ec;
+  --theme-border-strong: #cbd2db;
+  --theme-ink: #111827;
+  --theme-ink-secondary: #4b5563;
+  --theme-ink-muted: #6b7280;
+  --theme-accent: #1e3a5f;
+  --theme-accent-hover: #162c47;
+  --theme-accent-soft: #eef2f7;
+  --theme-accent-fg: #ffffff;
+  --theme-card-radius: 0.875rem;
+  --theme-btn-radius: 0.5rem;
+  --theme-card-border-width: 1px;
+  --theme-card-shadow: 0 1px 2px rgba(17, 24, 39, 0.04);
+  --theme-card-backdrop: none;
+  --theme-btn-shadow: none;
+  --theme-btn-border: 1px solid transparent;
+  --theme-heading-tracking: -0.02em;
+}
+
+/* 2. Bhagavad Gita — Warm sacred ivory, peacock indigo & antique saffron-gold */
+[data-theme="gita"] {
+  --theme-font-display: "Yatra One", "Noto Serif Devanagari", ui-serif, Georgia, serif;
+  --theme-font-body: "Lora", "Noto Sans Devanagari", ui-sans-serif, system-ui, sans-serif;
+  --theme-canvas: #fbf6ec;
+  --theme-surface: #fffdf7;
+  --theme-surface-elevated: #ffffff;
+  --theme-surface-muted: #f3ead8;
+  --theme-border: #e6d7bc;
+  --theme-border-strong: #d2bb94;
+  --theme-ink: #2b2118;
+  --theme-ink-secondary: #5c4936;
+  --theme-ink-muted: #7d6750;
+  --theme-accent: #9a5418;
+  --theme-accent-hover: #7c4212;
+  --theme-accent-soft: #f5e6cc;
+  --theme-accent-fg: #ffffff;
+  --theme-card-radius: 1rem;
+  --theme-btn-radius: 0.625rem;
+  --theme-card-border-width: 1px;
+  --theme-card-shadow: 0 10px 26px -12px rgba(154, 84, 24, 0.16);
+  --theme-card-backdrop: none;
+  --theme-btn-shadow: 0 2px 6px rgba(154, 84, 24, 0.18);
+  --theme-btn-border: 1px solid transparent;
+  --theme-heading-tracking: -0.015em;
+}
+
+/* 3. Ratha Yatra — Festive royal crimson, turmeric gold & warm ivory */
+[data-theme="rathYatra"] {
+  --theme-font-display: "Rozha One", "Noto Serif Devanagari", ui-serif, Georgia, serif;
+  --theme-font-body: "DM Sans", "Noto Sans Devanagari", ui-sans-serif, system-ui, sans-serif;
+  --theme-canvas: #fcf5ec;
+  --theme-surface: #fffdf9;
+  --theme-surface-elevated: #ffffff;
+  --theme-surface-muted: #f6e7d4;
+  --theme-border: #ead2b5;
+  --theme-border-strong: #d4ad7d;
+  --theme-ink: #231815;
+  --theme-ink-secondary: #5c4036;
+  --theme-ink-muted: #7d5f52;
+  --theme-accent: #a82424;
+  --theme-accent-hover: #861b1b;
+  --theme-accent-soft: #f9e4df;
+  --theme-accent-fg: #ffffff;
+  --theme-card-radius: 1.125rem;
+  --theme-btn-radius: 0.75rem;
+  --theme-card-border-width: 1.5px;
+  --theme-card-shadow: 0 10px 26px -12px rgba(168, 36, 36, 0.2);
+  --theme-card-backdrop: none;
+  --theme-btn-shadow: 0 3px 0 #781717;
+  --theme-btn-border: 1px solid #861b1b;
+  --theme-heading-tracking: -0.015em;
+}
+
+/* 4. Janmashtami — Deep Vrindavan midnight blue, starlight & peacock gold (dark) */
+[data-theme="janmashtami"] {
+  --theme-font-display: "Playfair Display", "Noto Serif Devanagari", ui-serif, Georgia, serif;
+  --theme-font-body: "Plus Jakarta Sans", "Noto Sans Devanagari", ui-sans-serif, system-ui, sans-serif;
+  --theme-canvas: #091326;
+  --theme-surface: rgba(15, 29, 54, 0.86);
+  --theme-surface-elevated: rgba(20, 38, 70, 0.94);
+  --theme-surface-muted: #172b4d;
+  --theme-border: #20375e;
+  --theme-border-strong: #2f4f82;
+  --theme-ink: #f1f5f9;
+  --theme-ink-secondary: #cbd5e1;
+  --theme-ink-muted: #94a3b8;
+  --theme-accent: #38bdf8;
+  --theme-accent-hover: #0ea5e9;
+  --theme-accent-soft: rgba(56, 189, 248, 0.14);
+  --theme-accent-fg: #081224;
+  --theme-card-radius: 1.125rem;
+  --theme-btn-radius: 0.75rem;
+  --theme-card-border-width: 1px;
+  --theme-card-shadow: 0 16px 36px -12px rgba(2, 6, 23, 0.65);
+  --theme-card-backdrop: blur(14px);
+  --theme-btn-shadow: 0 0 18px rgba(56, 189, 248, 0.25);
+  --theme-btn-border: 1px solid rgba(56, 189, 248, 0.35);
+  --theme-heading-tracking: -0.015em;
+}
+
+/* 5. Kartik Deepotsav — Twilight plum-espresso & warm glowing diya amber (dark) */
+[data-theme="kartik"] {
+  --theme-font-display: "Merriweather", "Noto Serif Devanagari", ui-serif, Georgia, serif;
+  --theme-font-body: "Plus Jakarta Sans", "Noto Sans Devanagari", ui-sans-serif, system-ui, sans-serif;
+  --theme-canvas: #160e17;
+  --theme-surface: rgba(34, 21, 36, 0.88);
+  --theme-surface-elevated: rgba(43, 27, 46, 0.94);
+  --theme-surface-muted: #301f33;
+  --theme-border: #3d2840;
+  --theme-border-strong: #583b5c;
+  --theme-ink: #fdf6ec;
+  --theme-ink-secondary: #e2d1c3;
+  --theme-ink-muted: #b59fa8;
+  --theme-accent: #f59e0b;
+  --theme-accent-hover: #d97706;
+  --theme-accent-soft: rgba(245, 158, 11, 0.16);
+  --theme-accent-fg: #1b1008;
+  --theme-card-radius: 1.125rem;
+  --theme-btn-radius: 0.75rem;
+  --theme-card-border-width: 1px;
+  --theme-card-shadow: 0 16px 36px -12px rgba(10, 4, 12, 0.72);
+  --theme-card-backdrop: blur(14px);
+  --theme-btn-shadow: 0 0 20px rgba(245, 158, 11, 0.25);
+  --theme-btn-border: 1px solid rgba(251, 191, 36, 0.35);
+  --theme-heading-tracking: -0.015em;
+}
+
+/* 6. Neo Youth Pop — Bold geometric font, chunky 2px borders & hard offset shadows */
+[data-theme="neoYouth"] {
+  --theme-font-display: "Space Grotesk", "Noto Sans Devanagari", ui-sans-serif, system-ui, sans-serif;
+  --theme-font-body: "Space Grotesk", "Plus Jakarta Sans", "Noto Sans Devanagari", ui-sans-serif, sans-serif;
+  --theme-canvas: #fef9e7;
+  --theme-surface: #ffffff;
+  --theme-surface-elevated: #ffffff;
+  --theme-surface-muted: #fef08a;
+  --theme-border: #111827;
+  --theme-border-strong: #111827;
+  --theme-ink: #111827;
+  --theme-ink-secondary: #27272a;
+  --theme-ink-muted: #52525b;
+  --theme-accent: #2563eb;
+  --theme-accent-hover: #1d4ed8;
+  --theme-accent-soft: #dbeafe;
+  --theme-accent-fg: #ffffff;
+  --theme-card-radius: 0.875rem;
+  --theme-btn-radius: 0.625rem;
+  --theme-card-border-width: 2px;
+  --theme-card-shadow: 5px 5px 0 #111827;
+  --theme-card-backdrop: none;
+  --theme-btn-shadow: 3px 3px 0 #111827;
+  --theme-btn-border: 2px solid #111827;
+  --theme-heading-tracking: -0.03em;
+}
+
+/* 7. Royal Glass — Playfair luxury serif, frosted glass cards, aurora mesh & full pill shapes */
+[data-theme="royalGlass"] {
+  --theme-font-display: "Playfair Display", "Noto Serif Devanagari", ui-serif, Georgia, serif;
+  --theme-font-body: "Plus Jakarta Sans", "Noto Sans Devanagari", ui-sans-serif, system-ui, sans-serif;
+  --theme-canvas: #eef2ff;
+  --theme-surface: rgba(255, 255, 255, 0.72);
+  --theme-surface-elevated: rgba(255, 255, 255, 0.86);
+  --theme-surface-muted: rgba(224, 231, 255, 0.68);
+  --theme-border: rgba(255, 255, 255, 0.85);
+  --theme-border-strong: rgba(109, 40, 217, 0.35);
+  --theme-ink: #1e1b4b;
+  --theme-ink-secondary: #3730a3;
+  --theme-ink-muted: #6366f1;
+  --theme-accent: #6d28d9;
+  --theme-accent-hover: #5b21b6;
+  --theme-accent-soft: rgba(109, 40, 217, 0.12);
+  --theme-accent-fg: #ffffff;
+  --theme-card-radius: 1.75rem;
+  --theme-btn-radius: 9999px;
+  --theme-card-border-width: 1.5px;
+  --theme-card-shadow: 0 20px 44px -18px rgba(79, 70, 229, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --theme-card-backdrop: blur(20px) saturate(150%);
+  --theme-btn-shadow: 0 8px 20px -6px rgba(109, 40, 217, 0.45);
+  --theme-btn-border: 1px solid rgba(255, 255, 255, 0.4);
+  --theme-heading-tracking: -0.015em;
+}
+
+/* 8. Vedic Manuscript — Sharp architectural corners, maroon & gold filigree frame */
+[data-theme="mandalaArt"] {
+  --theme-font-display: "Cormorant Garamond", "Noto Serif Devanagari", ui-serif, Georgia, serif;
+  --theme-font-body: "Lora", "Noto Serif Devanagari", ui-serif, Georgia, serif;
+  --theme-canvas: #f6ede0;
+  --theme-surface: #fffcf6;
+  --theme-surface-elevated: #fffdf9;
+  --theme-surface-muted: #efe1cb;
+  --theme-border: #d5bf99;
+  --theme-border-strong: #b08328;
+  --theme-ink: #2b1d18;
+  --theme-ink-secondary: #5a3c32;
+  --theme-ink-muted: #82624c;
+  --theme-accent: #6b1d2a;
+  --theme-accent-hover: #52141e;
+  --theme-accent-soft: #f2e2dc;
+  --theme-accent-fg: #fffcf6;
+  --theme-card-radius: 0.2rem;
+  --theme-btn-radius: 0.2rem;
+  --theme-card-border-width: 1.5px;
+  --theme-card-shadow: 0 0 0 4px #fffcf6, 0 0 0 5px #d5bf99, 0 14px 28px -16px rgba(107, 29, 42, 0.25);
+  --theme-card-backdrop: none;
+  --theme-btn-shadow: none;
+  --theme-btn-border: 1px solid #b08328;
+  --theme-heading-tracking: 0.01em;
+}
+
+/* 9. Temple Brass — Sacred sandstone, deep peacock-teal & antique brass */
+[data-theme="templeGold"] {
+  --theme-font-display: "Cinzel", "Noto Serif Devanagari", ui-serif, Georgia, serif;
+  --theme-font-body: "Lora", "Noto Serif Devanagari", ui-serif, Georgia, serif;
+  --theme-canvas: #f4ede2;
+  --theme-surface: #fffdfa;
+  --theme-surface-elevated: #ffffff;
+  --theme-surface-muted: #e8dcc8;
+  --theme-border: #cbb793;
+  --theme-border-strong: #b8860b;
+  --theme-ink: #1e2420;
+  --theme-ink-secondary: #3f4b44;
+  --theme-ink-muted: #6c6a5c;
+  --theme-accent: #14453d;
+  --theme-accent-hover: #0e332d;
+  --theme-accent-soft: #e3ece8;
+  --theme-accent-fg: #fdfaf3;
+  --theme-card-radius: 0.25rem;
+  --theme-btn-radius: 0.25rem;
+  --theme-card-border-width: 1.5px;
+  --theme-card-shadow: 0 0 0 4px #fffdfa, 0 0 0 5.5px #c9a24b, 0 16px 32px -16px rgba(20, 69, 61, 0.25);
+  --theme-card-backdrop: none;
+  --theme-btn-shadow: 0 2px 0 #b8860b;
+  --theme-btn-border: 1px solid #b8860b;
+  --theme-heading-tracking: 0.03em;
+}
+
+/* 10. Vrindavan Lotus — Soft rose-ivory, deep rosewood & muted lotus gold */
+[data-theme="lotusIvory"] {
+  --theme-font-display: "Cormorant Garamond", "Noto Serif Devanagari", ui-serif, Georgia, serif;
+  --theme-font-body: "Lora", "Noto Serif Devanagari", ui-serif, Georgia, serif;
+  --theme-canvas: #fbf3f2;
+  --theme-surface: #fffcfb;
+  --theme-surface-elevated: #ffffff;
+  --theme-surface-muted: #f5e5e2;
+  --theme-border: #e3c8c2;
+  --theme-border-strong: #c48b7b;
+  --theme-ink: #2f1a20;
+  --theme-ink-secondary: #633b47;
+  --theme-ink-muted: #8c6670;
+  --theme-accent: #682339;
+  --theme-accent-hover: #4f182a;
+  --theme-accent-soft: #f6e4e9;
+  --theme-accent-fg: #fffcfb;
+  --theme-card-radius: 0.5rem;
+  --theme-btn-radius: 0.375rem;
+  --theme-card-border-width: 1px;
+  --theme-card-shadow: 0 0 0 3.5px #fffcfb, 0 0 0 4.5px #e3c8c2, 0 14px 30px -16px rgba(104, 35, 57, 0.2);
+  --theme-card-backdrop: none;
+  --theme-btn-shadow: none;
+  --theme-btn-border: 1px solid #c48b7b;
+  --theme-heading-tracking: 0.01em;
+}
+
+/* 11. Royal Manuscript (Dark) — Night navy-indigo illuminated with antique gold leaf */
+[data-theme="indigoVeda"] {
+  --theme-font-display: "Cinzel", "Noto Serif Devanagari", ui-serif, Georgia, serif;
+  --theme-font-body: "Lora", "Noto Serif Devanagari", ui-serif, Georgia, serif;
+  --theme-canvas: #0e1729;
+  --theme-surface: #142138;
+  --theme-surface-elevated: #1a2a47;
+  --theme-surface-muted: #1b2c4a;
+  --theme-border: #3a4f70;
+  --theme-border-strong: #dfb15b;
+  --theme-ink: #f5efe2;
+  --theme-ink-secondary: #d7ccb4;
+  --theme-ink-muted: #a89f8d;
+  --theme-accent: #dfb15b;
+  --theme-accent-hover: #cfa045;
+  --theme-accent-soft: rgba(223, 177, 91, 0.14);
+  --theme-accent-fg: #0e1729;
+  --theme-card-radius: 0.25rem;
+  --theme-btn-radius: 0.25rem;
+  --theme-card-border-width: 1px;
+  --theme-card-shadow: 0 0 0 4px #142138, 0 0 0 5px rgba(223, 177, 91, 0.45), 0 18px 36px -14px rgba(0, 0, 0, 0.65);
+  --theme-card-backdrop: none;
+  --theme-btn-shadow: 0 0 16px rgba(223, 177, 91, 0.2);
+  --theme-btn-border: 1px solid #dfb15b;
+  --theme-heading-tracking: 0.035em;
 }
 
 @layer base {
   html {
-    font-family: var(--font-sans);
-    background-color: var(--color-canvas);
-    color: var(--color-ink);
+    font-family: var(--theme-font-body);
+    background-color: var(--theme-canvas);
+    color: var(--theme-ink);
+    overflow-x: clip;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    transition: background-color 0.25s ease, color 0.2s ease;
+  }
+
+  body {
+    font-family: var(--theme-font-body);
+    background-color: var(--theme-canvas);
+    color: var(--theme-ink);
+    overflow-x: clip;
+    width: 100%;
+    transition: background-color 0.25s ease, color 0.2s ease;
+  }
+
+  h1,
+  h2 {
+    letter-spacing: var(--theme-heading-tracking);
   }
 
   button,
@@ -38,9 +354,60 @@
   }
 
   *:focus-visible {
-    outline: 2px solid var(--color-accent);
+    outline: 2px solid var(--theme-accent);
     outline-offset: 2px;
   }
+}
+
+.theme-card {
+  position: relative;
+  background-color: var(--theme-surface);
+  border-color: var(--theme-border);
+  border-width: var(--theme-card-border-width);
+  border-radius: var(--theme-card-radius) !important;
+  box-shadow: var(--theme-card-shadow);
+  backdrop-filter: var(--theme-card-backdrop);
+  -webkit-backdrop-filter: var(--theme-card-backdrop);
+  transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease, border-radius 0.25s ease;
+}
+
+.theme-btn {
+  border-radius: var(--theme-btn-radius) !important;
+  box-shadow: var(--theme-btn-shadow);
+  border: var(--theme-btn-border);
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.2s ease, border-radius 0.25s ease;
+}
+
+[data-theme="neoYouth"] .theme-btn:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 #111827;
+}
+
+.theme-option {
+  border-radius: var(--theme-btn-radius) !important;
+  border-width: var(--theme-card-border-width);
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.18s ease, border-color 0.18s ease, border-radius 0.25s ease;
+}
+
+[data-theme="neoYouth"] .theme-option:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 #111827;
+}
+
+[data-theme="mandalaArt"] .theme-card {
+  border-style: solid;
+}
+
+[data-theme="mandalaArt"] h1,
+[data-theme="lotusIvory"] h1 {
+  font-size: clamp(2.15rem, 5vw, 3rem);
+  font-weight: 700;
+}
+
+[data-theme="templeGold"] h1,
+[data-theme="indigoVeda"] h1 {
+  font-size: clamp(1.9rem, 4.4vw, 2.65rem);
+  font-weight: 600;
 }
 
 .tabular-nums {
