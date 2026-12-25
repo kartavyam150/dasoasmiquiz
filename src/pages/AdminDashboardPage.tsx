@@ -96,6 +96,16 @@ export function AdminDashboardPage({ authState }: AdminDashboardPageProps) {
     }
   }, [authState.isAdmin, loadAll]);
 
+  // Silently re-fetch admin data when connection returns after a load error
+  useEffect(() => {
+    if (!authState.isAdmin || !error) return;
+    const handleOnline = () => {
+      void loadAll(false);
+    };
+    window.addEventListener('online', handleOnline);
+    return () => window.removeEventListener('online', handleOnline);
+  }, [authState.isAdmin, error, loadAll]);
+
   const todayKey = getDateKeyInTimezone(config.timezone);
   const yesterdayKey = getPreviousDateKey(todayKey, 1);
 

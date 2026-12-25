@@ -124,6 +124,15 @@
   - Distinguished `offline-error` from confirmed `not-admin` when `getDoc('admins/{uid}')` fails due to network/offline errors.
   - Added a clean **"Unable to verify access offline"** card (no false `"Admin record not found"`, no UID or Firebase Console setup instructions exposed on network errors) and automatic retry on `window 'online'`.
 
+### 14. Offline Config Cache, Silent Auto-Retry on Reconnect & Security Headers
+- **Cached Quiz & WhatsApp Configs (`src/services/quizService.ts`, `src/pages/QuizPage.tsx`)**:
+  - Cached live `quizConfig` (`dasoasmi_quiz_config_cache`) and `whatsappConfig` (`dasoasmi_whatsapp_config_cache`) in `localStorage` so returning offline users see the exact admin question count, timer, and WhatsApp link instead of default values.
+  - Hid the question-count / timer metadata line for first-time offline visitors without cached config (`hasRealConfig`), preventing a misleading default `15 questions` flash.
+- **Silent Auto-Retry on Reconnect (`src/pages/QuizPage.tsx`, `src/context/ThemeContext.tsx`, `src/pages/AdminDashboardPage.tsx`)**:
+  - Automatically re-fetches failed quiz config, theme config, and admin dashboard data on `window 'online'` without forcing a jarring full-page reload mid-quiz.
+- **Security Headers (`vercel.json`)**:
+  - Added global `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, and `Permissions-Policy: camera=(), microphone=(), geolocation=()` headers while keeping `sw.js` and `manifest.webmanifest` headers intact.
+
 ---
 
 ## Recap of Earlier Milestones Since `2026-12-22-enhancements.md`
