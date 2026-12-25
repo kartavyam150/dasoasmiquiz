@@ -5,11 +5,14 @@ import {
   Award,
   BarChart3,
   CalendarDays,
+  Check,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Clock,
+  Copy,
   Download,
+  MessageCircle,
   Repeat,
   TrendingUp,
   Trophy,
@@ -107,6 +110,7 @@ export function DashboardTab({
   }, [entries]);
 
   const [activeView, setActiveView] = useState<DashboardView>('leaderboard');
+  const [copiedSummary, setCopiedSummary] = useState(false);
   const [selectedDate, setSelectedDate] = useState<string>(() =>
     availableDates.includes(todayKey) ? todayKey : availableDates[0] ?? todayKey
   );
@@ -402,6 +406,131 @@ export function DashboardTab({
     };
   }, [entries]);
 
+  // Privacy-safe formatted WhatsApp report for the selected date (default: today)
+  const dailySummaryText = useMemo(() => {
+    const label = selectedDate === todayKey ? "Today's Report" : 'Daily Report';
+    const dayEntryIds = new Set(dayEntries.map((e) => e.id));
+    const dayStartedIds = new Set<string>(dayEntryIds);
+    for (const s of quizStarts) {
+      if (s.dateKey === selectedDate) dayStartedIds.add(s.id);
+    }
+
+    const lines: string[] = [
+      `*Hare Krishna! Dasoasmi Daily Quiz — ${label}*`,
+      `Date: ${formatReadableDate(selectedDate)}`,
+      '',
+    ];
+
+    if (dayEntries.length === 0) {
+      lines.push(
+        dayStartedIds.size > 0
+          ? `*Today's attempts:* 0 submitted (${dayStartedIds.size} started)`
+          : 'No submissions recorded yet.'
+      );
+      return lines.join('\n');
+    }
+
+    const convPct =
+      dayStartedIds.size > 0 ? (dayEntries.length / dayStartedIds.size) * 100 : 100;
+
+    // Repeat vs new on selectedDate
+    const priorPhones = new Set(
+      entries.filter((e) => e.dateKey < selectedDate).map((e) => e.normalizedPhone)
+    );
+    const dayPhones = new Set(dayEntries.map((e) => e.normalizedPhone));
+    let repeatCount = 0;
+    let newCount = 0;
+    for (const phone of dayPhones) {
+      if (priorPhones.has(phone)) repeatCount++;
+      else newCount++;
+    }
+
+    const attemptsLabel =
+      selectedDate === todayKey ? "Today's attempts" : 'Attempts';
+    lines.push(`*${attemptsLabel}:* ${dayEntries.length} submitted`);
+    if (dayStartedIds.size > dayEntries.length) {
+      lines.push(
+        `*Conversion:* ${dayEntries.length}/${dayStartedIds.size} (${formatPct(convPct)})`
+      );
+    }
+    lines.push(`*Players:* ${repeatCount} repeat · ${newCount} new`);
+
+    if (dayToppers.length > 0) {
+      const top = dayToppers[0];
+      const shown = dayToppers.slice(0, 10).map((t) => t.name);
+      const extra = dayToppers.length > 10 ? ` +${dayToppers.length - 10} more` : '';
+      lines.push('');
+      lines.push(
+        `*Top Scorer${dayToppers.length > 1 ? 's' : ''} (${top.score}/${top.totalQuestions}, ${formatPct(top.percentage)}):*`
+      );
+      lines.push(`${shown.join(', ')}${extra}`);
+    }
+
+    // Per-question accuracy for selectedDate
+    const questionMap = new Map(questions.map((q) => [q.id, q]));
+    const dayQStats = new Map<
+      string,
+      { text: string; correct: number; wrong: number; total: number }
+    >();
+    for (const entry of dayEntries) {
+      entry.questionIds.forEach((qId, idx) => {
+        const q = questionMap.get(qId);
+        if (!q) return;
+        const curr = dayQStats.get(qId) ?? {
+          text: q.text,
+          correct: 0,
+          wrong: 0,
+          total: 0,
+        };
+        curr.total += 1;
+        if ((entry.answers[idx] ?? -1) === q.correctIndex) curr.correct += 1;
+        else curr.wrong += 1;
+        dayQStats.set(qId, curr);
+      });
+    }
+
+    const qList = Array.from(dayQStats.values()).map((q) => ({
+      ...q,
+      accuracy: q.total > 0 ? (q.correct / q.total) * 100 : 0,
+    }));
+
+    const hardestDay = qList
+      .filter((q) => q.wrong > 0)
+      .sort((a, b) => a.accuracy - b.accuracy || b.wrong - a.wrong)[0];
+
+    const easiestDay = qList
+      .filter((q) => q.correct > 0)
+      .sort((a, b) => b.accuracy - a.accuracy || b.total - a.total)[0];
+
+    if (hardestDay) {
+      lines.push('');
+      lines.push(`*Most-Missed (${formatPct(hardestDay.accuracy)} right):* ${hardestDay.text}`);
+    }
+    if (easiestDay && easiestDay.text !== hardestDay?.text) {
+      lines.push('');
+      lines.push(
+        `*Most Simple (${formatPct(easiestDay.accuracy)} right):* ${easiestDay.text}`
+      );
+    }
+
+    return lines.join('\n');
+  }, [dayEntries, dayToppers, entries, questions, quizStarts, selectedDate, todayKey]);
+
+  const dailySummaryWhatsAppUrl = useMemo(
+    () => `https://wa.me/?text=${encodeURIComponent(dailySummaryText)}`,
+    [dailySummaryText]
+  );
+
+  const handleCopySummary = async () => {
+    try {
+      await navigator.clipboard.writeText(dailySummaryText);
+      setCopiedSummary(true);
+      window.setTimeout(() => setCopiedSummary(false), 2000);
+    } catch {
+      // Fallback ignored safely
+    }
+  };
+
   return (
     <div className="space-y-6">
       {sampleQuestionCount > 0 && (
@@ -503,12 +632,13 @@ export function DashboardTab({
         </div>
       </div>
 
-      {/* Sub-tab Switcher (Tab Pill Glide + Badge Pop) */}
-      <div
-        role="tablist"
-        aria-label="Dashboard sections"
-        className="inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-xl border border-border bg-surface p-1.5"
-      >
+      {/* Sub-tab Switcher (Tab Pill Glide + Badge Pop) + WhatsApp Summary */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div
+          role="tablist"
+          aria-label="Dashboard sections"
+          className="inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-xl border border-border bg-surface p-1.5"
+        >
         {(
           [
             {
@@ -573,6 +703,40 @@ export function DashboardTab({
             </button>
           );
         })}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <a
+            href={dailySummaryWhatsAppUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Send ${selectedDate} insights on WhatsApp`}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#166534]/35 bg-[#166534] px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-[#14532D] whitespace-nowrap"
+          >
+            <MessageCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>
+              {selectedDate === todayKey ? "Today's WhatsApp Summary" : `WhatsApp Summary (${selectedDate})`}
+            </span>
+          </a>
+          <button
+            type="button"
+            onClick={handleCopySummary}
+            aria-label="Copy formatted daily summary"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-2 text-xs font-medium text-ink hover:bg-surface-muted whitespace-nowrap"
+          >
+            {copiedSummary ? (
+              <>
+                <Check className="h-3.5 w-3.5 shrink-0 text-[#166534]" aria-hidden="true" />
+                <span>Copied!</span>
+              </>
+            ) : (
+              <>
+                <Copy className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>Copy</span>
+              </>
+            )}
+          </button>
+        </div>
       </div>
 
       <AnimatePresence mode="wait">
