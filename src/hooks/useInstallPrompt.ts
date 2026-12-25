@@ -13,7 +13,7 @@ function notify() {
   listeners.forEach((cb) => cb());
 }
 
-function initListeners() {
+export function initInstallPrompt() {
   if (initialized || typeof window === 'undefined') return;
   initialized = true;
 
@@ -28,6 +28,9 @@ function initListeners() {
     notify();
   });
 }
+
+// Start listening immediately when module is imported so early events are never missed
+initInstallPrompt();
 
 function isRunningStandalone(): boolean {
   if (typeof window === 'undefined') return false;
@@ -49,7 +52,7 @@ export function useInstallPrompt() {
   const [isIos] = useState(detectIos);
 
   useEffect(() => {
-    initListeners();
+    initInstallPrompt();
     const sync = () => {
       setCanPrompt(deferredPrompt !== null);
       setInstalled(isRunningStandalone());
@@ -84,7 +87,7 @@ export function useInstallPrompt() {
     installed,
     canPrompt,
     isIos: !installed && !canPrompt && isIos,
-    canShow: !installed && (canPrompt || isIos),
+    canShow: !installed,
     promptInstall,
   };
 }
