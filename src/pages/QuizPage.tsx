@@ -32,14 +32,14 @@ import {
   getSavedDraft,
   getWhatsappConfig,
   hasAttemptedToday,
+  readCachedQuizConfig,
+  readCachedWhatsappConfig,
   recordQuizStart,
   saveDraft,
   startOrResumeQuizSession,
   submitQuizAttemptAtomic,
 } from '../services/quizService';
 import {
-  DEFAULT_QUIZ_CONFIG,
-  DEFAULT_WHATSAPP_CONFIG,
   GENDER_OPTIONS,
   VALIDATION_LIMITS,
   type CompletedQuizSummary,
@@ -70,9 +70,13 @@ interface FormErrors {
 
 export function QuizPage() {
   const { effectiveGreeting, themeMeta } = useTheme();
-  const [config, setConfig] = useState<QuizConfig>(DEFAULT_QUIZ_CONFIG);
+  const initialCachedConfig = useMemo(() => readCachedQuizConfig(), []);
+  const [config, setConfig] = useState<QuizConfig>(initialCachedConfig.config);
+  const [hasRealConfig, setHasRealConfig] = useState<boolean>(
+    initialCachedConfig.hasCache
+  );
   const [whatsappConfig, setWhatsappConfig] = useState<WhatsappConfig>(
-    DEFAULT_WHATSAPP_CONFIG
+    readCachedWhatsappConfig
   );
   const [stage, setStage] = useState<Stage>('loading');
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -164,7 +168,7 @@ export function QuizPage() {
   const capturedStartsRef = useRef<Set<string>>(new Set());
   const sessionRef = useRef<InProgressQuizSession | null>(null);
   const questionsRef = useRef<Question[]>([]);
-  const configRef = useRef<QuizConfig>(DEFAULT_QUIZ_CONFIG);
+  const configRef = useRef<QuizConfig>(initialCachedConfig.config);
 
   sessionRef.current = session;
   questionsRef.current = questions;
@@ -190,6 +194,7 @@ export function QuizPage() {
         ]);
         if (!active) return;
         setConfig(cfg);
+        setHasRealConfig(true);
         setWhatsappConfig(waCfg);
         const today = getDateKeyInTimezone(cfg.timezone);
         const lastPhone = getLastUsedPhone();
@@ -218,6 +223,32 @@ export function QuizPage() {
       active = false;
     };
   }, []);
+
+  // Silently re-fetch config when connection returns after an offline load error
+  useEffect(() => {
+    if (!loadError) return;
+    let active = true;
+    const handleOnline = async () => {
+      try {
+        const [cfg, waCfg] = await Promise.all([
+          getQuizConfig(),
+          getWhatsappConfig(),
+        ]);
+        if (!active) return;
+        setConfig(cfg);
+        setHasRealConfig(true);
+        setWhatsappConfig(waCfg);
+        setLoadError(null);
+      } catch {
+        // Still unable to reach DB; keep banner visible
+      }
+    };
+    window.addEventListener('online', handleOnline);
+    return () => {
+      active = false;
+      window.removeEventListener('online', handleOnline);
+    };
+  }, [loadError]);
 
   const handleSubmitQuiz = useCallback(async () => {
     const activeSession = sessionRef.current;
@@ -504,14 +535,18 @@ export function QuizPage() {
               )}
               <p className="text-xs font-medium uppercase tracking-wider text-ink-muted tabular-nums">
                 {formatReadableDate(dateKey)}
-                <span className="mx-2" aria-hidden="true">·</span>
-                {config.questionCount} questions
-                {config.timerMode !== 'OFF' && config.timerSeconds > 0 && (
+                {hasRealConfig && (
                   <>
                     <span className="mx-2" aria-hidden="true">·</span>
-                    {config.timerMode === 'PER_QUESTION'
-                      ? `${config.timerSeconds}s per question`
-                      : `${Math.round(config.timerSeconds / 60)} min total`}
+                    {config.questionCount} questions
+                    {config.timerMode !== 'OFF' && config.timerSeconds > 0 && (
+                      <>
+                        <span className="mx-2" aria-hidden="true">·</span>
+                        {config.timerMode === 'PER_QUESTION'
+                          ? `${config.timerSeconds}s per question`
+                          : `${Math.round(config.timerSeconds / 60)} min total`}
+                      </>
+                    )}
                   </>
                 )}
               </p>

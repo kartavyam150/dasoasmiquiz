@@ -69,11 +69,16 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let active = true;
-    getThemeConfig().then((cfg) => {
-      if (active) setGlobalConfig(cfg);
-    });
+    const refreshTheme = () => {
+      getThemeConfig().then((cfg) => {
+        if (active) setGlobalConfig(cfg);
+      });
+    };
+    refreshTheme();
+    window.addEventListener('online', refreshTheme);
     return () => {
       active = false;
+      window.removeEventListener('online', refreshTheme);
     };
   }, []);
 

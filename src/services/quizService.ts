@@ -235,14 +235,87 @@ export async function getThemeConfig(): Promise<ThemeConfig> {
   }
 }
 
+const QUIZ_CONFIG_CACHE_KEY = 'dasoasmi_quiz_config_cache';
+const WHATSAPP_CONFIG_CACHE_KEY = 'dasoasmi_whatsapp_config_cache';
+
+function normalizeQuizConfigData(data: Partial<QuizConfig>): QuizConfig {
+  return {
+    questionCount:
+      typeof data.questionCount === 'number'
+        ? Math.min(20, Math.max(10, Math.round(data.questionCount)))
+        : DEFAULT_QUIZ_CONFIG.questionCount,
+    distributionMode:
+      data.distributionMode === 'RANDOM_PER_USER'
+        ? 'RANDOM_PER_USER'
+        : 'SAME_FOR_ALL',
+    shuffleQuestions:
+      typeof data.shuffleQuestions === 'boolean'
+        ? data.shuffleQuestions
+        : DEFAULT_QUIZ_CONFIG.shuffleQuestions,
+    shuffleOptions:
+      typeof data.shuffleOptions === 'boolean'
+        ? data.shuffleOptions
+        : DEFAULT_QUIZ_CONFIG.shuffleOptions,
+    showAnswerReview:
+      typeof data.showAnswerReview === 'boolean'
+        ? data.showAnswerReview
+        : DEFAULT_QUIZ_CONFIG.showAnswerReview,
+    timerMode:
+      data.timerMode === 'PER_QUESTION' || data.timerMode === 'TOTAL'
+        ? data.timerMode
+        : 'OFF',
+    timerSeconds:
+      typeof data.timerSeconds === 'number' ? Math.max(0, data.timerSeconds) : 0,
+    timezone:
+      typeof data.timezone === 'string' && data.timezone.trim()
+        ? data.timezone.trim()
+        : DEFAULT_QUIZ_CONFIG.timezone,
+    updatedAt: null,
+  };
+}
+
+export function readCachedQuizConfig(): { config: QuizConfig; hasCache: boolean } {
+  try {
+    const raw = localStorage.getItem(QUIZ_CONFIG_CACHE_KEY);
+    if (!raw) return { config: { ...DEFAULT_QUIZ_CONFIG }, hasCache: false };
+    return {
+      config: normalizeQuizConfigData(JSON.parse(raw) as Partial<QuizConfig>),
+      hasCache: true,
+    };
+  } catch {
+    return { config: { ...DEFAULT_QUIZ_CONFIG }, hasCache: false };
+  }
+}
+
+export function readCachedWhatsappConfig(): WhatsappConfig {
+  try {
+    const raw = localStorage.getItem(WHATSAPP_CONFIG_CACHE_KEY);
+    if (!raw) return { ...DEFAULT_WHATSAPP_CONFIG };
+    const data = JSON.parse(raw) as Partial<WhatsappConfig>;
+    return {
+      groupUrl:
+        typeof data.groupUrl === 'string'
+          ? data.groupUrl.trim()
+          : DEFAULT_WHATSAPP_CONFIG.groupUrl,
+      enabled:
+        typeof data.enabled === 'boolean'
+          ? data.enabled
+          : DEFAULT_WHATSAPP_CONFIG.enabled,
+      updatedAt: null,
+    };
+  } catch {
+    return { ...DEFAULT_WHATSAPP_CONFIG };
+  }
+}
+
 export async function getWhatsappConfig(): Promise<WhatsappConfig> {
   try {
     const snap = await getDoc(doc(db, 'settings', 'whatsappConfig'));
     if (!snap.exists()) {
-      return { ...DEFAULT_WHATSAPP_CONFIG };
+      return readCachedWhatsappConfig();
     }
     const data = snap.data() as Partial<WhatsappConfig>;
-    return {
+    const resolved: WhatsappConfig = {
       groupUrl:
         typeof data.groupUrl === 'string'
           ? data.groupUrl.trim()
@@ -253,8 +326,17 @@ export async function getWhatsappConfig(): Promise<WhatsappConfig> {
           : DEFAULT_WHATSAPP_CONFIG.enabled,
       updatedAt: data.updatedAt ?? null,
     };
+    try {
+      localStorage.setItem(
+        WHATSAPP_CONFIG_CACHE_KEY,
+        JSON.stringify({ groupUrl: resolved.groupUrl, enabled: resolved.enabled })
+      );
+    } catch {
+      // Ignore storage errors
+    }
+    return resolved;
   } catch {
-    return { ...DEFAULT_WHATSAPP_CONFIG };
+    return readCachedWhatsappConfig();
   }
 }
 
@@ -263,40 +345,18 @@ export async function getQuizConfig(): Promise<QuizConfig> {
   try {
     const snap = await getDoc(doc(db, 'settings', 'quizConfig'));
     if (!snap.exists()) {
-      return { ...DEFAULT_QUIZ_CONFIG };
+      const cached = readCachedQuizConfig();
+      return cached.hasCache ? cached.config : { ...DEFAULT_QUIZ_CONFIG };
     }
     const data = snap.data() as Partial<QuizConfig>;
+    const normalized = normalizeQuizConfigData(data);
+    try {
+      localStorage.setItem(QUIZ_CONFIG_CACHE_KEY, JSON.stringify(normalized));
+    } catch {
+      // Ignore storage errors
+    }
     return {
-      questionCount:
-        typeof data.questionCount === 'number'
-          ? Math.min(20, Math.max(10, Math.round(data.questionCount)))
-          : DEFAULT_QUIZ_CONFIG.questionCount,
-      distributionMode:
-        data.distributionMode === 'RANDOM_PER_USER'
-          ? 'RANDOM_PER_USER'
-          : 'SAME_FOR_ALL',
-      shuffleQuestions:
-        typeof data.shuffleQuestions === 'boolean'
-          ? data.shuffleQuestions
-          : DEFAULT_QUIZ_CONFIG.shuffleQuestions,
-      shuffleOptions:
-        typeof data.shuffleOptions === 'boolean'
-          ? data.shuffleOptions
-          : DEFAULT_QUIZ_CONFIG.shuffleOptions,
-      showAnswerReview:
-        typeof data.showAnswerReview === 'boolean'
-          ? data.showAnswerReview
-          : DEFAULT_QUIZ_CONFIG.showAnswerReview,
-      timerMode:
-        data.timerMode === 'PER_QUESTION' || data.timerMode === 'TOTAL'
-          ? data.timerMode
-          : 'OFF',
-      timerSeconds:
-        typeof data.timerSeconds === 'number' ? Math.max(0, data.timerSeconds) : 0,
-      timezone:
-        typeof data.timezone === 'string' && data.timezone.trim()
-          ? data.timezone.trim()
-          : DEFAULT_QUIZ_CONFIG.timezone,
+      ...normalized,
       updatedAt: data.updatedAt ?? null,
     };
   } catch (error) {
