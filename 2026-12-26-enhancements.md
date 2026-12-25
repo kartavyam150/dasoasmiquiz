@@ -1,0 +1,119 @@
+# Dasoasmi Daily Quiz — Enhancements Log
+
+- **Date:** 2026-12-26
+- **Branch:** `enhancements`
+- **Repository:** `https://github.com/kartavyam150/dasoasmiquiz.git` (remote updated today)
+- **Firebase Project / Named DB:** `igneous-cinema-mm2sj` / `ai-studio-b76660ef-800b-4e29-bc60-39f6434d2fa1`
+- **Status:** Implemented, verified (`tsc --noEmit` & `vite build`), Firestore rules deployed (`06cfee1`, `781bb74` pushed; WhatsApp Summary & day-wise logs ready to commit)
+
+---
+
+## Completed Today — 2026-12-26
+
+### 1. Pre-Submission Lead Capture (`quizStarts`) — Commit `06cfee1`
+**Goal:** Retain participant contact details (especially valid 10-digit phone numbers) even if someone leaves before submitting the quiz, **without** breaking the daily one-attempt-per-phone rule.
+
+- **`src/types/quiz.ts`**
+  - Added `QuizStartRecord` (`id`, optional `name`, `age`, `gender`, required `normalizedPhone`, `displayPhone`, `dateKey`, `startedAt`).
+- **`src/services/quizService.ts`**
+  - Added `recordQuizStart(...)` performing a write-once `setDoc` to `quizStarts/{normalizedPhone}_{dateKey}`.
+  - Double-checks 10-digit Indian mobile validity client-side before writing; silently ignores duplicate/transient errors so starting the quiz is never blocked.
+  - Does **not** create an `attemptLocks` document (locks are still created atomically only on submission alongside `entries`).
+- **`src/services/adminService.ts`**
+  - Added `listQuizStarts()` (returns `[]` on error, limit `5000`) and `deleteQuizStart(startId)`.
+- **`src/utils/quizUtils.ts`**
+  - Added `exportQuizStartsToCsv(starts, completedIds, timezone, filename)` with UTF-8 BOM and graceful handling for optional `name`/`age`/`gender`.
+- **`firestore.rules` & `firebase-blueprint.json`**
+  - Added `isValidQuizStart` and `match /quizStarts/{startId}`: public write-once `create` (`startedAt == request.time`), `update: if false`, and strictly admin-only `get`/`list`/`delete`.
+  - Deployed rules to Firebase project `igneous-cinema-mm2sj` (`Deploy complete!`).
+
+### 2. Registration Form UX & Autofill — Commits `06cfee1` & `781bb74`
+- **`src/pages/QuizPage.tsx`**
+  - Moved **Phone number** above **Age** and **Gender** (new order: Full name → Phone number → Age | Gender).
+  - Added silent async `onBlur` capture (`handlePhoneBlur`) on the phone input: validates 10-digit number (starting with `6–9`, blocking dummy/sequential patterns) before saving once per phone/day session via `capturedStartsRef`.
+  - Removed non-error helper/status text below the phone field (`Attempt key` / saved / not saved lines) so only validation errors appear.
+  - Kept `recordQuizStart(participant, todayKey)` on **Start Daily Quiz** as a fallback if a user submits without blurring.
+  - Added explicit HTML autofill attributes: `autoComplete="on"` on `<form>`, and `name="name"`, `name="tel"`, `name="age"`, `name="gender"` on the fields (alongside existing `autoComplete="name"` and `autoComplete="tel"`).
+
+### 3. Admin Entries: Started / Not Submitted View & WhatsApp Follow-Up — Commits `06cfee1` & `781bb74`
+- **`src/pages/AdminDashboardPage.tsx`**
+  - Loaded `quizStarts` in parallel inside `loadAll` and passed it to both `EntriesTab` and `DashboardTab`.
+- **`src/components/admin/EntriesTab.tsx`**
+  - Added a **Completed** | **Started / Not Submitted** tab switcher.
+  - Shows incomplete leads (computed by excluding IDs already in `entries`), with KPI strip, shared search/date/gender/age filters, mobile cards + desktop table, pagination (`15`/page), CSV export, and press-and-hold **Delete record**.
+  - Added a one-tap **WhatsApp Follow-Up** (`MessageCircle`) button on every incomplete lead card/row opening `https://wa.me/91<phone>` with a polite pre-filled reminder linking to `https://dasoasmiquiz.vercel.app/`.
+
+### 4. Public QR Poster Page — Commit `06cfee1`
+- **`src/App.tsx`**
+  - Removed the admin-only `ProtectedRoute` wrapper from `/poster` so anyone using the press-and-hold logo shortcut (or visiting `/poster`) can view and print the bilingual QR poster without signing in.
+- **`src/pages/PosterPage.tsx`**
+  - Changed the **Back** button from a hardcoded `/admin` link to `navigate(-1)` with fallback to `/`.
+
+### 5. Replace `xlsx` with Lazy-Loaded `exceljs` — Commit `781bb74`
+- **`package.json` & `package-lock.json`**
+  - Uninstalled `xlsx` (removing its direct prototype pollution / ReDoS advisories) and installed `exceljs`.
+- **`src/utils/quizUtils.ts`**
+  - Rewrote `parseQuestionsExcel`, `downloadQuestionImportTemplate`, and `exportQuestionsToExcel` to use `exceljs` via dynamic `await import('exceljs')` with bold headers and safe cell unwrapping (`richText`, formulas, hyperlinks, dates).
+  - Shrunk the main participant JS bundle from **~1,656 kB → ~1,264 kB** (`exceljs` loads lazily only when admins use Excel import/export/template).
+- **`src/components/admin/QuestionBankTab.tsx`**
+  - Updated handlers to `await` async Excel helpers and restricted Excel uploads to `.xlsx` (with a clear message for legacy `.xls` files).
+- *Note:* `npm audit` still flags 2 transitive Node-only sub-dependencies inside `exceljs` (`unzipper <= 0.12.4`, `uuid < 11.1.1`) which are not executed in the browser bundle.
+
+### 6. Dashboard Insights, Avg Time KPI & Compact Sub-Tabs — Commit `781bb74`
+- **`src/components/admin/DashboardTab.tsx`**
+  - Added **Avg time taken** KPI card (with **Fastest** time subtext); updated KPI grid to `lg:grid-cols-5` (balanced `2×2` + full-width 5th card on mobile).
+  - Restructured the dashboard into **3 compact sub-tabs** with **Tab Pill Glide** (`framer-motion` `layoutId`), **Badge Pop** count pills, and smooth vertical `AnimatePresence` transitions (inspired by `visual-ideas.md`):
+    1. **Leaderboard** *(default)* — Top Scorer(s) of the Day, All-Time Top Scorer(s), Daily Leaderboard, Recent 7 Days.
+    2. **Engagement** — Start → Submit Conversion (today & all-time), Repeat vs New Participants (today & all-time repeat rate), and Demographics Snapshot (Male/Female split + Age groups across unique phone numbers).
+    3. **Questions** — Most-Missed Questions (top 5 lowest accuracy), Most Simple Questions (top 5 highest accuracy / *"Never missed"*), and 2-column Category-wise Accuracy progress bars.
+  - All insights are computed client-side from existing data with **zero extra Firestore reads**.
+
+### 7. PWA (Add to Home Screen) & One-Tap Install Button — Commit `781bb74`
+- **Generated PNG app icons** matching `public/favicon.svg`:
+  - `public/apple-touch-icon.png` (`180×180`)
+  - `public/icon-192.png` (`192×192`)
+  - `public/icon-512.png` (`512×512`)
+  - `public/icon-512-maskable.png` (`512×512`, maskable safe padding)
+- **`public/manifest.webmanifest`** — App name, short name, `standalone` display, theme `#1E3A5F`, background `#F6F7F9`, and PNG icons.
+- **`public/sw.js`** — Lightweight service worker (network-first for navigation, cache-first for same-origin static assets, ignores Firebase/Google/external APIs).
+- **`src/main.tsx`** — Registers `/sw.js` in production builds (`import.meta.env.PROD`).
+- **`index.html`** — Added manifest link, `apple-touch-icon`, `theme-color`, and mobile web-app meta tags.
+- **`vercel.json`** — Added headers for fresh `sw.js` (`max-age=0, must-revalidate`) and `application/manifest+json`.
+- **`src/hooks/useInstallPrompt.ts` & `src/components/InstallAppButton.tsx`** — Captures `beforeinstallprompt` globally for one-tap install on Android/Chrome/Edge, shows an inline Safari tip on iOS, and auto-hides once installed.
+- Placed cleanly on **Quiz start** (`QuizPage.tsx`), **Completion card** (`QuizPage.tsx`), and **About** (`AboutPage.tsx`).
+
+### 8. One-Click WhatsApp Daily Summary (Dashboard) — Local (Ready to Commit)
+- **`src/components/admin/DashboardTab.tsx`**
+  - Added **`Today's WhatsApp Summary`** (`wa.me/?text=...`) and **`Copy`** buttons right beside the Dashboard sub-tabs (automatically tracks the selected date, defaulting to today).
+  - Privacy-safe formatted message (no phone numbers, age, or gender) containing:
+    - `*Today's attempts:*` (or `*Attempts:*` for past dates)
+    - `*Conversion:*` submitted / started (`%`) when incomplete starts exist
+    - `*Players:*` `repeat · new`
+    - `*Top Scorer(s)*` (supports multiple ties)
+    - `*Most-Missed*` and `*Most Simple*` questions for that day (with `% right`)
+  - Excluded Avg Score, Avg Time, and footer play link per preference.
+
+### 9. Repo Housekeeping & Day-Wise Logs
+- Updated local git `origin` remote to `https://github.com/kartavyam150/dasoasmiquiz.git`.
+- Deployed updated `firestore.rules` to `igneous-cinema-mm2sj`.
+- Added day-wise enhancement logs covering full repo history (`2026-12-21-enhancements.md` through `2026-12-26-enhancements.md`).
+
+---
+
+## Recap of Earlier Milestones Since `2026-12-22-enhancements.md`
+
+- **2026-12-23 (`7f0b236`, `719b232`, `6943911`):**
+  - Renamed UI/exports `Daymark` → `Dasoasmi`; added `@_dasoasmi_` and `https://dasoasmi.vercel.app/` links on About page.
+  - Added dedicated **Dashboard** tab, **WhatsApp Settings** tab (`settings/whatsappConfig`), compact mobile completion card, dynamic Share Score (WhatsApp + Copy), press-and-hold delete (`ConfirmDialog`), bilingual A4 QR poster (`/poster` & `poster/`), `favicon.svg`, `og-image.jpg`, and `vercel.json`.
+  - Added strict 10-digit frontend phone validation (`6–9`, blocking repeated/sequential dummy numbers).
+- **2026-12-24 (`a7201f0` — PR #5):**
+  - Added **Festival & Scripture Theme Engine** with 11 themes, 4 generated artwork banners in `public/themes/`, admin `allowedThemes` visibility controls, `framer-motion` + `canvas-confetti`, `firebase.json`, and mobile responsiveness fixes.
+- **2026-12-25 (`a52f099` — PR #6; `5bfc7f7` — PR #7):**
+  - Polished full-score share message to mention the Leaderboard Topper badge.
+  - Added `visual-ideas.md` (reel-by-reel UI/UX research), loading skeletons, `Toggle Squash`, `Badge Pop`, `Accordion Glide` answer review, `Underline Sweep` / `Sticky Header Shrink`, mobile card layouts, dark-theme `StatusBanner` contrast fixes, and **press-and-hold (`1.2s`) logo shortcut to `/poster`**.
+
+---
+
+## Next Steps
+- Merge `enhancements` → `main` on GitHub so Vercel deploys today's commits (`06cfee1` and `781bb74`).
+- Optional: test the live **Install App** button on Android Chrome, iOS Safari, and desktop Chrome/Edge once deployed.
