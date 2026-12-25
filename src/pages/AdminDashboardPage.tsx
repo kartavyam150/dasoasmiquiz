@@ -19,6 +19,7 @@ import {
   listAllQuestions,
   listDailySets,
   listEntries,
+  listQuizStarts,
 } from '../services/adminService';
 import { getQuizConfig, getWhatsappConfig } from '../services/quizService';
 import {
@@ -28,6 +29,7 @@ import {
   type Question,
   type QuizConfig,
   type QuizEntry,
+  type QuizStartRecord,
   type WhatsappConfig,
 } from '../types/quiz';
 import { getDateKeyInTimezone, getPreviousDateKey } from '../utils/quizUtils';
@@ -53,6 +55,7 @@ export function AdminDashboardPage({ authState }: AdminDashboardPageProps) {
   );
   const [questions, setQuestions] = useState<Question[]>([]);
   const [entries, setEntries] = useState<QuizEntry[]>([]);
+  const [quizStarts, setQuizStarts] = useState<QuizStartRecord[]>([]);
   const [dailySets, setDailySets] = useState<DailySet[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -65,18 +68,20 @@ export function AdminDashboardPage({ authState }: AdminDashboardPageProps) {
     setError(null);
 
     try {
-      const [cfg, waCfg, qs, ents, sets] = await Promise.all([
+      const [cfg, waCfg, qs, ents, sets, starts] = await Promise.all([
         getQuizConfig(),
         getWhatsappConfig(),
         listAllQuestions(),
         listEntries(),
         listDailySets(),
+        listQuizStarts(),
       ]);
       setConfig(cfg);
       setWhatsappConfig(waCfg);
       setQuestions(qs);
       setEntries(ents);
       setDailySets(sets);
+      setQuizStarts(starts);
     } catch (err) {
       setError(getFriendlyFirebaseError(err));
     } finally {
@@ -256,6 +261,7 @@ export function AdminDashboardPage({ authState }: AdminDashboardPageProps) {
             {tab === 'entries' && (
               <EntriesTab
                 entries={entries}
+                quizStarts={quizStarts}
                 questions={questions}
                 config={config}
                 onRefresh={() => loadAll(false)}

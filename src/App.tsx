@@ -12,20 +12,6 @@ import { AdminLoginPage } from './pages/AdminLoginPage';
 import { PosterPage } from './pages/PosterPage';
 import { QuizPage } from './pages/QuizPage';
 
-function ProtectedRoute({ children }: { children: React.ReactNode }) {
-  const authState = useAuth();
-
-  if (!authState.authReady) {
-    return <AuthCheckSkeleton />;
-  }
-
-  if (!authState.isAdmin) {
-    return <AdminLoginPage authState={authState} />;
-  }
-
-  return <>{children}</>;
-}
-
 function AdminRoute() {
   const authState = useAuth();
 
@@ -54,14 +40,7 @@ export default function App() {
             <Routes>
               <Route path="/" element={<QuizPage />} />
               <Route path="/about" element={<AboutPage />} />
-              <Route
-                path="/poster"
-                element={
-                  <ProtectedRoute>
-                    <PosterPage />
-                  </ProtectedRoute>
-                }
-              />
+              <Route path="/poster" element={<PosterPage />} />
               <Route path="/admin" element={<AdminRoute />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>

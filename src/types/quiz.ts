@@ -123,6 +123,17 @@ export interface AttemptLock {
   submittedAt?: Timestamp | null;
 }
 
+export interface QuizStartRecord {
+  id: string;
+  name?: string;
+  age?: number;
+  normalizedPhone: string;
+  displayPhone: string;
+  gender?: GenderOption;
+  dateKey: string;
+  startedAt?: Timestamp | null;
+}
+
 export interface ParticipantDetails {
   name: string;
   age: number;
