@@ -105,6 +105,17 @@
 - **`src/hooks/useInstallPrompt.ts` & `src/main.tsx`**: Exported and invoked `initInstallPrompt()` immediately at app startup so early `beforeinstallprompt` events fired while Firestore config loads are never missed.
 - **`src/components/InstallAppButton.tsx`**: Updated `canShow` to stay visible on all non-installed browsers; triggers the native 1-tap install dialog when ready, shows a Safari Share tip on iOS, and shows a browser menu (`⋮`) fallback tip on other browsers until installed.
 
+### 12. Full Backup, Duplicate Question Checker, Pre-Scheduled Quizzes, Offline Banner & Festival Theme Auto-Schedule
+- **One-Click Full Backup (`src/components/admin/SettingsTab.tsx`, `src/pages/AdminDashboardPage.tsx`, `src/utils/quizUtils.ts`)**: Added `exportFullBackupJson` and a **Download Backup** card exporting Questions, Entries, Started Leads, Daily Sets, and Settings to `dasoasmi-backup-YYYY-MM-DD.json`.
+- **Duplicate Question Checker (`src/components/admin/QuestionBankTab.tsx`, `src/utils/quizUtils.ts`)**:
+  - Preserved source `rowNumbers` across `.xlsx`, `.csv`, and `.json` bulk imports and added `normalizeQuestionText`.
+  - Inline duplicate warning inside the single Add / Edit Question modal.
+  - Bulk Import modal shows a 4-stat overview (`Rows detected` | `New to add` | `Duplicates` | `Issues`), lists every duplicate with its exact row number and reason (already in bank or repeats an earlier row in the file), includes a quick `Delete Sample Questions (N)` shortcut when samples exist, and uses a dynamic submit button (`Add N without duplicates` / `Import N Questions` / disabled when all rows duplicate).
+- **Pre-Schedule Tomorrow's / Festival Quizzes (`src/components/admin/DailySetsTab.tsx`, `src/services/adminService.ts`)**: Added `saveScheduledDailySet`, **Schedule** (`+ Schedule Date`), and **Edit Questions** modal to pick any date and lock 1–20 chosen active questions in `dailySets/{dateKey}`.
+- **Offline-Safe Indicator (`src/components/OfflineBanner.tsx`, `src/App.tsx`)**: Added a global bottom banner notifying users when offline (answers stay saved locally) and confirming briefly when back online.
+- **Festival Theme Auto-Schedule (`src/types/theme.ts`, `src/context/ThemeContext.tsx`, `src/components/admin/ThemesTab.tsx`, `src/services/quizService.ts`, `src/services/adminService.ts`, `firestore.rules`)**: Added optional date-range `schedules` on `settings/themeConfig` (IST) so festival themes activate automatically on scheduled dates and revert afterward.
+- **Pending Enhancements Tracker (`pending-enhancements.md`)**: Recorded **Weekly & Monthly Leaderboard** (#4) and **Bilingual Questions (EN/HI)** (#6) with design options and open decisions for the next session.
+
 ---
 
 ## Recap of Earlier Milestones Since `2026-12-22-enhancements.md`

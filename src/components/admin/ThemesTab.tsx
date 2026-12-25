@@ -1,11 +1,28 @@
 import { useEffect, useState } from 'react';
-import { Check, Eye, Loader2, Palette, RotateCcw, Save, Sparkles } from 'lucide-react';
+import {
+  CalendarDays,
+  Check,
+  Eye,
+  Loader2,
+  Palette,
+  Plus,
+  RotateCcw,
+  Save,
+  Sparkles,
+  Trash2,
+} from 'lucide-react';
 import { StatusBanner } from '../StatusBanner';
 import { ToggleSwitch } from '../ToggleSwitch';
 import { useTheme } from '../../context/ThemeContext';
 import { getFriendlyFirebaseError } from '../../lib/firebase';
 import { saveThemeConfig } from '../../services/adminService';
-import { THEME_LIST, THEME_MAP, type ThemeId } from '../../types/theme';
+import {
+  THEME_LIST,
+  THEME_MAP,
+  type ThemeId,
+  type ThemeSchedule,
+} from '../../types/theme';
+import { getDateKeyInTimezone } from '../../utils/quizUtils';
 
 export function ThemesTab() {
   const { globalConfig, setPreview, applyPublishedConfig } = useTheme();
@@ -19,6 +36,17 @@ export function ThemesTab() {
     globalConfig.allowedThemes
   );
   const [greeting, setGreeting] = useState<string>(globalConfig.greeting);
+  const [schedules, setSchedules] = useState<ThemeSchedule[]>(
+    globalConfig.schedules ?? []
+  );
+  const [newSchedTheme, setNewSchedTheme] = useState<ThemeId>('janmashtami');
+  const [newSchedLabel, setNewSchedLabel] = useState('');
+  const [newSchedStart, setNewSchedStart] = useState(() =>
+    getDateKeyInTimezone('Asia/Kolkata')
+  );
+  const [newSchedEnd, setNewSchedEnd] = useState(() =>
+    getDateKeyInTimezone('Asia/Kolkata')
+  );
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<{
     tone: 'success' | 'error';
@@ -30,11 +58,13 @@ export function ThemesTab() {
     setAllowUserOverride(globalConfig.allowUserOverride);
     setAllowedThemes(globalConfig.allowedThemes);
     setGreeting(globalConfig.greeting);
+    setSchedules(globalConfig.schedules ?? []);
   }, [
     globalConfig.activeTheme,
     globalConfig.allowUserOverride,
     globalConfig.allowedThemes,
     globalConfig.greeting,
+    globalConfig.schedules,
   ]);
 
   useEffect(() => {
@@ -88,6 +118,7 @@ export function ThemesTab() {
         allowUserOverride,
         allowedThemes: normalizedAllowed,
         greeting: greeting.trim(),
+        schedules,
       };
       await saveThemeConfig(payload);
       applyPublishedConfig(payload);
@@ -347,6 +378,141 @@ export function ThemesTab() {
             checked={allowUserOverride}
             onChange={setAllowUserOverride}
           />
+        </div>
+
+        <div className="border-t border-border pt-5">
+          <div className="flex items-center gap-1.5 text-sm font-medium text-ink">
+            <CalendarDays className="h-4 w-4 text-accent" aria-hidden="true" />
+            <span>Festival Auto-Schedule</span>
+          </div>
+          <p className="mt-1 text-xs text-ink-muted">
+            Automatically switch to a festival theme between two dates (IST), then return to your default theme afterward.
+          </p>
+
+          <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-12">
+            <select
+              value={newSchedTheme}
+              onChange={(e) => setNewSchedTheme(e.target.value as ThemeId)}
+              aria-label="Scheduled festival theme"
+              className="sm:col-span-3 rounded-lg border border-border-strong bg-surface px-2.5 py-2 text-xs text-ink"
+            >
+              {THEME_LIST.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name}
+                </option>
+              ))}
+            </select>
+            <input
+              type="text"
+              maxLength={60}
+              value={newSchedLabel}
+              onChange={(e) => setNewSchedLabel(e.target.value)}
+              placeholder="Label (optional, e.g. Janmashtami)"
+              className="sm:col-span-3 rounded-lg border border-border-strong bg-surface px-2.5 py-2 text-xs text-ink placeholder:text-ink-muted"
+            />
+            <input
+              type="date"
+              aria-label="Start date"
+              value={newSchedStart}
+              onChange={(e) => setNewSchedStart(e.target.value)}
+              className="sm:col-span-2 rounded-lg border border-border-strong bg-surface px-2 py-2 text-xs text-ink"
+            />
+            <input
+              type="date"
+              aria-label="End date"
+              value={newSchedEnd}
+              onChange={(e) => setNewSchedEnd(e.target.value)}
+              className="sm:col-span-2 rounded-lg border border-border-strong bg-surface px-2 py-2 text-xs text-ink"
+            />
+            <button
+              type="button"
+              onClick={() => {
+                if (!newSchedStart || !newSchedEnd || newSchedEnd < newSchedStart) {
+                  setFeedback({
+                    tone: 'error',
+                    message: 'End date must be on or after the start date.',
+                  });
+                  return;
+                }
+                const entry: ThemeSchedule = {
+                  id: `${Date.now()}`,
+                  themeId: newSchedTheme,
+                  startDate: newSchedStart,
+                  endDate: newSchedEnd,
+                  enabled: true,
+                  ...(newSchedLabel.trim() ? { label: newSchedLabel.trim() } : {}),
+                };
+                setSchedules((prev) => [...prev, entry].slice(0, 20));
+                setNewSchedLabel('');
+                setFeedback(null);
+              }}
+              className="sm:col-span-2 inline-flex items-center justify-center gap-1 rounded-lg border border-border-strong bg-surface px-3 py-2 text-xs font-medium text-ink hover:bg-surface-muted whitespace-nowrap"
+            >
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              Add
+            </button>
+          </div>
+
+          {schedules.length > 0 && (
+            <ul className="mt-3 divide-y divide-border rounded-lg border border-border">
+              {schedules.map((s) => {
+                const today = getDateKeyInTimezone('Asia/Kolkata');
+                const isLiveToday = s.enabled && s.startDate <= today && today <= s.endDate;
+                return (
+                  <li
+                    key={s.id}
+                    className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 text-xs"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <span className="font-medium text-ink">
+                        {THEME_MAP[s.themeId].name}
+                      </span>
+                      {s.label && (
+                        <span className="ml-1.5 text-ink-secondary">· {s.label}</span>
+                      )}
+                      {isLiveToday && (
+                        <span className="ml-2 rounded-full bg-[#F0FDF4] px-2 py-0.5 text-[10px] font-semibold text-[#166534]">
+                          Active today
+                        </span>
+                      )}
+                      <p className="mt-0.5 font-mono text-[11px] text-ink-muted tabular-nums">
+                        {s.startDate} → {s.endDate}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <label className="inline-flex cursor-pointer items-center gap-1 text-[11px] text-ink-secondary">
+                        <input
+                          type="checkbox"
+                          checked={s.enabled}
+                          onChange={() =>
+                            setSchedules((prev) =>
+                              prev.map((item) =>
+                                item.id === s.id
+                                  ? { ...item, enabled: !item.enabled }
+                                  : item
+                              )
+                            )
+                          }
+                          className="accent-accent"
+                        />
+                        On
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setSchedules((prev) => prev.filter((item) => item.id !== s.id))
+                        }
+                        aria-label="Remove schedule"
+                        className="rounded-md p-1 text-ink-muted hover:bg-[#FEF2F2] hover:text-[#991B1B]"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border pt-4">

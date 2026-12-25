@@ -243,7 +243,11 @@ export function AdminDashboardPage({ authState }: AdminDashboardPageProps) {
             {tab === 'settings' && (
               <SettingsTab
                 config={config}
+                whatsappConfig={whatsappConfig}
                 questions={questions}
+                entries={entries}
+                quizStarts={quizStarts}
+                dailySets={dailySets}
                 todaySet={todaySet}
                 poolHealth={poolHealth}
                 onConfigSaved={setConfig}

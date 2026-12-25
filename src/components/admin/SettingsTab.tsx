@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Loader2, RefreshCw, Save } from 'lucide-react';
+import { Download, Loader2, RefreshCw, Save } from 'lucide-react';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { StatusBanner } from '../StatusBanner';
 import { ToggleSwitch } from '../ToggleSwitch';
@@ -17,13 +17,24 @@ import {
   type PoolHealthInfo,
   type Question,
   type QuizConfig,
+  type QuizEntry,
+  type QuizStartRecord,
   type TimerMode,
+  type WhatsappConfig,
 } from '../../types/quiz';
-import { formatReadableDate, getDateKeyInTimezone } from '../../utils/quizUtils';
+import {
+  exportFullBackupJson,
+  formatReadableDate,
+  getDateKeyInTimezone,
+} from '../../utils/quizUtils';
 
 interface SettingsTabProps {
   config: QuizConfig;
+  whatsappConfig: WhatsappConfig;
   questions: Question[];
+  entries: QuizEntry[];
+  quizStarts: QuizStartRecord[];
+  dailySets: DailySet[];
   todaySet: DailySet | null;
   poolHealth: PoolHealthInfo;
   onConfigSaved: (next: QuizConfig) => void;
@@ -33,7 +44,11 @@ interface SettingsTabProps {
 
 export function SettingsTab({
   config,
+  whatsappConfig,
   questions,
+  entries,
+  quizStarts,
+  dailySets,
   todaySet,
   poolHealth,
   onConfigSaved,
@@ -482,6 +497,47 @@ export function SettingsTab({
           </button>
         </div>
       </form>
+
+      {/* One-Click Full Database Backup (JSON) */}
+      <section className="rounded-xl border border-border bg-surface p-5 sm:p-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="text-base font-semibold text-ink">
+              Full Data Backup (JSON)
+            </h2>
+            <p className="mt-1 text-xs leading-relaxed text-ink-secondary">
+              Download all questions ({questions.length}), entries ({entries.length}),
+              started leads ({quizStarts.length}), daily sets ({dailySets.length}),
+              and settings as one safe local backup file.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              exportFullBackupJson(
+                {
+                  exportedAt: new Date().toISOString(),
+                  config,
+                  whatsappConfig,
+                  questions,
+                  entries,
+                  quizStarts,
+                  dailySets,
+                },
+                `dasoasmi-backup-${currentDateKey}.json`
+              );
+              setFeedback({
+                tone: 'success',
+                message: `Backup downloaded as dasoasmi-backup-${currentDateKey}.json.`,
+              });
+            }}
+            className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-2 rounded-lg border border-border-strong bg-surface px-4 py-2 text-xs sm:text-sm font-medium text-ink hover:bg-surface-muted whitespace-nowrap"
+          >
+            <Download className="h-4 w-4 text-accent" aria-hidden="true" />
+            Download Backup
+          </button>
+        </div>
+      </section>
 
       <ConfirmDialog
         open={confirmRegenOpen}

@@ -13,12 +13,23 @@ export type ThemeId =
   | 'neoYouth'
   | 'royalGlass';
 
+export interface ThemeSchedule {
+  id: string;
+  themeId: ThemeId;
+  startDate: string;
+  endDate: string;
+  enabled: boolean;
+  label?: string;
+}
+
 export interface ThemeConfig {
   activeTheme: ThemeId;
   allowUserOverride: boolean;
   /** Exact subset of themes participants are allowed to pick in the header switcher */
   allowedThemes: ThemeId[];
   greeting: string;
+  /** Optional date-range auto-overrides for festivals (YYYY-MM-DD in Asia/Kolkata) */
+  schedules?: ThemeSchedule[];
   updatedAt?: Timestamp | Date | null;
 }
 
@@ -187,6 +198,7 @@ export const DEFAULT_THEME_CONFIG: ThemeConfig = {
   allowUserOverride: true,
   allowedThemes: ['classic', 'mandalaArt', 'gita', 'rathYatra', 'janmashtami', 'kartik'],
   greeting: '',
+  schedules: [],
 };
 
 export function isValidThemeId(value: unknown): value is ThemeId {

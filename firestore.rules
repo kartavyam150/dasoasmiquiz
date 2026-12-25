@@ -100,11 +100,12 @@ service cloud.firestore {
 
     function isValidThemeConfig(data) {
       return data.keys().hasAll(['activeTheme', 'allowUserOverride', 'greeting', 'updatedAt'])
-        && data.keys().hasOnly(['activeTheme', 'allowUserOverride', 'allowedThemes', 'greeting', 'updatedAt'])
+        && data.keys().hasOnly(['activeTheme', 'allowUserOverride', 'allowedThemes', 'greeting', 'schedules', 'updatedAt'])
         && data.activeTheme is string
         && data.activeTheme in ['classic', 'mandalaArt', 'templeGold', 'lotusIvory', 'indigoVeda', 'gita', 'rathYatra', 'janmashtami', 'kartik', 'neoYouth', 'royalGlass']
         && data.allowUserOverride is bool
         && (!('allowedThemes' in data) || (data.allowedThemes is list && data.allowedThemes.size() >= 1 && data.allowedThemes.size() <= 15))
+        && (!('schedules' in data) || (data.schedules is list && data.schedules.size() <= 20))
         && data.greeting is string
         && data.greeting.size() <= 120
         && data.updatedAt is timestamp;
@@ -334,6 +335,7 @@ service cloud.firestore {
               'allowUserOverride',
               'allowedThemes',
               'greeting',
+              'schedules',
               'updatedAt'
             ]))
         );

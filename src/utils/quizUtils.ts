@@ -295,8 +295,35 @@ export function validateQuestionInput(input: Partial<QuestionInput>): string | n
   return null;
 }
 
+export function normalizeQuestionText(text: string): string {
+  return text
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .replace(/[?.!,;:]+$/g, '');
+}
+
+export function exportFullBackupJson(
+  payload: {
+    exportedAt: string;
+    config: unknown;
+    whatsappConfig: unknown;
+    questions: unknown[];
+    entries: unknown[];
+    quizStarts: unknown[];
+    dailySets: unknown[];
+  },
+  filename: string
+): void {
+  const blob = new Blob([JSON.stringify(payload, null, 2)], {
+    type: 'application/json;charset=utf-8;',
+  });
+  downloadBlobFile(blob, filename);
+}
+
 export interface BulkImportParseResult {
   questions: QuestionInput[];
+  rowNumbers: number[];
   errors: string[];
   totalRows: number;
 }
@@ -322,6 +349,7 @@ function parseTabularQuestions(
 ): BulkImportParseResult {
   const errors: string[] = [];
   const questions: QuestionInput[] = [];
+  const rowNumbers: number[] = [];
   const header = headerRow.map((h) => String(h ?? '').toLowerCase().trim());
   const colIndex = (name: string) => header.indexOf(name.toLowerCase());
 
@@ -337,6 +365,7 @@ function parseTabularQuestions(
   if (missing.length > 0) {
     return {
       questions: [],
+      rowNumbers: [],
       totalRows: dataRows.length,
       errors: [
         `Missing required ${sourceLabel} columns: ${missing.join(', ')}. Expected: text, optionA, optionB, optionC, optionD, correctIndex, category, difficulty, explanation, isActive.`,
@@ -381,10 +410,11 @@ function parseTabularQuestions(
       errors.push(`Row ${rowNum}: ${err}`);
     } else {
       questions.push(candidate);
+      rowNumbers.push(rowNum);
     }
   });
 
-  return { questions, errors, totalRows: dataRows.length };
+  return { questions, rowNumbers, errors, totalRows: dataRows.length };
 }
 
 function downloadBlobFile(blob: Blob, filename: string): void {
@@ -437,6 +467,7 @@ export async function parseQuestionsExcel(buffer: ArrayBuffer): Promise<BulkImpo
   } catch {
     return {
       questions: [],
+      rowNumbers: [],
       totalRows: 0,
       errors: [
         'Unable to read the Excel file. Please upload a valid .xlsx file (save legacy .xls files as .xlsx first).',
@@ -451,6 +482,7 @@ export async function parseQuestionsExcel(buffer: ArrayBuffer): Promise<BulkImpo
   if (!targetSheet) {
     return {
       questions: [],
+      rowNumbers: [],
       totalRows: 0,
       errors: ['The Excel workbook does not contain any sheets.'],
     };
@@ -475,6 +507,7 @@ export async function parseQuestionsExcel(buffer: ArrayBuffer): Promise<BulkImpo
   if (nonEmptyRows.length < 2) {
     return {
       questions: [],
+      rowNumbers: [],
       totalRows: 0,
       errors: [
         'Excel sheet must include a header row and at least one question row. Download the template to see the required format.',
@@ -661,10 +694,11 @@ export function parseQuestionsImport(
 ): BulkImportParseResult {
   const errors: string[] = [];
   const questions: QuestionInput[] = [];
+  const rowNumbers: number[] = [];
   const trimmed = content.trim();
 
   if (!trimmed) {
-    return { questions: [], totalRows: 0, errors: ['The uploaded file is empty.'] };
+    return { questions: [], rowNumbers: [], totalRows: 0, errors: ['The uploaded file is empty.'] };
   }
 
   const isJson = fileName.toLowerCase().endsWith('.json') || trimmed.startsWith('[');
@@ -676,6 +710,7 @@ export function parseQuestionsImport(
     } catch {
       return {
         questions: [],
+        rowNumbers: [],
         totalRows: 0,
         errors: ['Invalid JSON syntax. Provide an array of question objects.'],
       };
@@ -683,6 +718,7 @@ export function parseQuestionsImport(
     if (!Array.isArray(parsed)) {
       return {
         questions: [],
+        rowNumbers: [],
         totalRows: 0,
         errors: ['JSON root must be an array of question objects.'],
       };
@@ -732,9 +768,10 @@ export function parseQuestionsImport(
         errors.push(`Item #${rowNum}: ${err}`);
       } else {
         questions.push(candidate);
+        rowNumbers.push(rowNum);
       }
     });
-    return { questions, errors, totalRows: parsed.length };
+    return { questions, rowNumbers, errors, totalRows: parsed.length };
   }
 
   // CSV format: text,optionA,optionB,optionC,optionD,correctIndex,category,difficulty,explanation,isActive
@@ -745,6 +782,7 @@ export function parseQuestionsImport(
   if (lines.length < 2) {
     return {
       questions: [],
+      rowNumbers: [],
       totalRows: 0,
       errors: [
         'CSV must include a header row and at least one data row (text,optionA,optionB,optionC,optionD,correctIndex,category,difficulty,explanation,isActive).',

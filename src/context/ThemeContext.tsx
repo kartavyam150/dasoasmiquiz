@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import { getThemeConfig } from '../services/quizService';
+import { getDateKeyInTimezone } from '../utils/quizUtils';
 import {
   DEFAULT_THEME_CONFIG,
   THEME_LIST,
@@ -73,11 +74,24 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  const activeSchedule = useMemo(() => {
+    const today = getDateKeyInTimezone('Asia/Kolkata');
+    return (
+      (globalConfig.schedules ?? []).find(
+        (s) => s.enabled && s.startDate <= today && today <= s.endDate
+      ) ?? null
+    );
+  }, [globalConfig.schedules]);
+
+  const scheduledBaseTheme: ThemeId = activeSchedule
+    ? activeSchedule.themeId
+    : globalConfig.activeTheme;
+
   const visibleThemes = useMemo(() => {
     const allowed = new Set<ThemeId>(globalConfig.allowedThemes);
-    allowed.add(globalConfig.activeTheme);
+    allowed.add(scheduledBaseTheme);
     return THEME_LIST.filter((t) => allowed.has(t.id));
-  }, [globalConfig.allowedThemes, globalConfig.activeTheme]);
+  }, [globalConfig.allowedThemes, scheduledBaseTheme]);
 
   const effectiveTheme: ThemeId = useMemo(() => {
     if (preview) return preview.theme;
@@ -88,13 +102,16 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     ) {
       return userTheme;
     }
-    return globalConfig.activeTheme;
-  }, [preview, globalConfig.allowUserOverride, globalConfig.activeTheme, userTheme, visibleThemes]);
+    return scheduledBaseTheme;
+  }, [preview, globalConfig.allowUserOverride, scheduledBaseTheme, userTheme, visibleThemes]);
 
   const effectiveGreeting = useMemo(() => {
     if (preview && preview.greeting !== undefined) return preview.greeting.trim();
+    if (activeSchedule && !globalConfig.greeting.trim()) {
+      return activeSchedule.label?.trim() || THEME_MAP[activeSchedule.themeId].defaultGreeting;
+    }
     return globalConfig.greeting.trim();
-  }, [preview, globalConfig.greeting]);
+  }, [preview, activeSchedule, globalConfig.greeting]);
 
   useEffect(() => {
     const root = document.documentElement;
