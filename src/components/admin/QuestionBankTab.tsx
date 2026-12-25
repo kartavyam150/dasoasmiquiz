@@ -35,6 +35,7 @@ import {
 import {
   downloadQuestionImportTemplate,
   exportQuestionsToExcel,
+  normalizeQuestionText,
   parseQuestionsExcel,
   parseQuestionsImport,
   validateQuestionInput,
@@ -94,6 +95,7 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
   const [importFileName, setImportFileName] = useState('');
   const [importTotalRows, setImportTotalRows] = useState(0);
   const [importPreview, setImportPreview] = useState<QuestionInput[]>([]);
+  const [importRowNumbers, setImportRowNumbers] = useState<number[]>([]);
   const [importErrors, setImportErrors] = useState<string[]>([]);
   const [importing, setImporting] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -139,6 +141,59 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
     [questions]
   );
 
+  const existingNormalizedSet = useMemo(() => {
+    const map = new Map<string, Question>();
+    for (const q of questions) {
+      const key = normalizeQuestionText(q.text);
+      if (key && !map.has(key)) {
+        map.set(key, q);
+      }
+    }
+    return map;
+  }, [questions]);
+
+  const editorDuplicate = useMemo(() => {
+    const key = normalizeQuestionText(form.text);
+    if (!key || key.length < 5) return null;
+    const match = existingNormalizedSet.get(key);
+    if (!match) return null;
+    if (editingQuestion && match.id === editingQuestion.id) return null;
+    return match;
+  }, [form.text, existingNormalizedSet, editingQuestion]);
+
+  const importAnalysis = useMemo(() => {
+    const uniqueQuestions: QuestionInput[] = [];
+    const duplicates: { rowNum: number; text: string; reason: string }[] = [];
+    const seenInFile = new Map<string, number>();
+
+    importPreview.forEach((candidate, idx) => {
+      const rowNum = importRowNumbers[idx] ?? idx + 2;
+      const key = normalizeQuestionText(candidate.text);
+      if (existingNormalizedSet.has(key)) {
+        duplicates.push({
+          rowNum,
+          text: candidate.text,
+          reason: 'already exists in the question bank',
+        });
+      } else if (seenInFile.has(key)) {
+        duplicates.push({
+          rowNum,
+          text: candidate.text,
+          reason: `repeats row ${seenInFile.get(key)} in this file`,
+        });
+      } else {
+        seenInFile.set(key, rowNum);
+        uniqueQuestions.push(candidate);
+      }
+    });
+
+    return {
+      uniqueQuestions,
+      duplicates,
+      uniqueActiveCount: uniqueQuestions.filter((q) => q.isActive).length,
+    };
+  }, [importPreview, importRowNumbers, existingNormalizedSet]);
+
   const validSelectedIds = useMemo(() => {
     const existing = new Set(questions.map((q) => q.id));
     return Array.from(selectedIds).filter((id) => existing.has(id));
@@ -147,11 +202,6 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
   const allFilteredSelected =
     filteredQuestions.length > 0 &&
     filteredQuestions.every((q) => selectedIds.has(q.id));
-
-  const importActiveCount = useMemo(
-    () => importPreview.filter((q) => q.isActive).length,
-    [importPreview]
-  );
 
   const toggleSelectOne = (id: string) => {
     setSelectedIds((prev) => {
@@ -312,6 +362,7 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
     if (isLegacyXls) {
       setImportTotalRows(0);
       setImportPreview([]);
+      setImportRowNumbers([]);
       setImportErrors([
         'Legacy .xls files are no longer supported. Please save the file as .xlsx or .csv and upload again.',
       ]);
@@ -325,12 +376,14 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
         const parsed = await parseQuestionsExcel(buffer);
         setImportTotalRows(parsed.totalRows);
         setImportPreview(parsed.questions);
+        setImportRowNumbers(parsed.rowNumbers);
         setImportErrors(parsed.errors);
       } else {
         const content = String(reader.result ?? '');
         const parsed = parseQuestionsImport(content, file.name);
         setImportTotalRows(parsed.totalRows);
         setImportPreview(parsed.questions);
+        setImportRowNumbers(parsed.rowNumbers);
         setImportErrors(parsed.errors);
       }
     };
@@ -343,20 +396,26 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
   };
 
   const handleCommitImport = async () => {
-    if (importPreview.length === 0) return;
+    const toImport = importAnalysis.uniqueQuestions;
+    if (toImport.length === 0) return;
     setImporting(true);
     setFeedback(null);
     try {
-      const count = await bulkImportQuestions(importPreview);
+      const skippedCount = importAnalysis.duplicates.length;
+      const count = await bulkImportQuestions(toImport);
       setImportOpen(false);
       setImportFileName('');
       setImportTotalRows(0);
       setImportPreview([]);
+      setImportRowNumbers([]);
       setImportErrors([]);
       if (fileInputRef.current) fileInputRef.current.value = '';
       setFeedback({
         tone: 'success',
-        message: `Successfully imported ${count} questions into the question bank.`,
+        message:
+          skippedCount > 0
+            ? `Imported ${count} new questions (skipped ${skippedCount} duplicate${skippedCount === 1 ? '' : 's'}).`
+            : `Successfully imported ${count} questions into the question bank.`,
       });
       await onRefresh();
     } catch (error) {
@@ -715,8 +774,16 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
                   value={form.text}
                   onChange={(e) => setForm((f) => ({ ...f, text: e.target.value }))}
                   placeholder="Enter the question prompt…"
-                  className="mt-1.5 block w-full rounded-lg border border-border-strong bg-surface px-3.5 py-2.5 text-sm text-ink"
+                  className={`mt-1.5 block w-full rounded-lg border bg-surface px-3.5 py-2.5 text-sm text-ink ${
+                    editorDuplicate ? 'border-[#D97706]' : 'border-border-strong'
+                  }`}
                 />
+                {editorDuplicate && (
+                  <p className="mt-1.5 rounded-md border border-[#FDE68A] bg-[#FFFBEB] px-3 py-1.5 text-xs text-[#92400E]">
+                    Duplicate found — this question already exists in the question bank
+                    {editorDuplicate.category ? ` (${editorDuplicate.category})` : ''}.
+                  </p>
+                )}
               </div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -913,7 +980,7 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
                     <FileSpreadsheet className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
                     <span className="truncate font-medium text-ink">{importFileName}</span>
                   </div>
-                  <div className="mt-3 grid grid-cols-3 gap-3 border-t border-border pt-3">
+                  <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-3 border-t border-border pt-3">
                     <div>
                       <p className="text-[11px] text-ink-muted">Rows detected</p>
                       <p className="mt-0.5 font-mono text-lg font-semibold text-ink tabular-nums">
@@ -921,13 +988,27 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
                       </p>
                     </div>
                     <div>
-                      <p className="text-[11px] text-ink-muted">Will be added</p>
+                      <p className="text-[11px] text-ink-muted">New to add</p>
                       <p
                         className={`mt-0.5 font-mono text-lg font-semibold tabular-nums ${
-                          importPreview.length > 0 ? 'text-[#166534]' : 'text-ink-muted'
+                          importAnalysis.uniqueQuestions.length > 0
+                            ? 'text-[#166534]'
+                            : 'text-ink-muted'
                         }`}
                       >
-                        {importPreview.length}
+                        {importAnalysis.uniqueQuestions.length}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[11px] text-ink-muted">Duplicates</p>
+                      <p
+                        className={`mt-0.5 font-mono text-lg font-semibold tabular-nums ${
+                          importAnalysis.duplicates.length > 0
+                            ? 'text-[#92400E]'
+                            : 'text-ink'
+                        }`}
+                      >
+                        {importAnalysis.duplicates.length}
                       </p>
                     </div>
                     <div>
@@ -941,13 +1022,55 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
                       </p>
                     </div>
                   </div>
-                  {importPreview.length > 0 && (
+                  {importAnalysis.uniqueQuestions.length > 0 && (
                     <p className="mt-3 border-t border-border pt-2.5 text-xs text-ink-muted tabular-nums">
-                      {importActiveCount} active · {importPreview.length - importActiveCount} inactive
+                      {importAnalysis.uniqueActiveCount} active ·{' '}
+                      {importAnalysis.uniqueQuestions.length - importAnalysis.uniqueActiveCount}{' '}
+                      inactive
                       <span className="mx-1.5" aria-hidden="true">·</span>
-                      First: <span className="text-ink">“{importPreview[0].text}”</span>
+                      First: <span className="text-ink">“{importAnalysis.uniqueQuestions[0].text}”</span>
                     </p>
                   )}
+                  {sampleQuestions.length > 0 && (
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2.5 text-xs text-ink-secondary">
+                      <span>
+                        <strong>{sampleQuestions.length}</strong> sample{' '}
+                        {sampleQuestions.length === 1 ? 'question is' : 'questions are'} currently in the bank.
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setImportOpen(false);
+                          setBulkDeleteTarget({
+                            ids: sampleQuestions.map((q) => q.id),
+                            label: `${sampleQuestions.length} sample questions`,
+                          });
+                        }}
+                        className="inline-flex items-center gap-1 rounded-md border border-[#FECACA] bg-[#FEF2F2] px-2.5 py-1 text-[11px] font-medium text-[#991B1B] hover:bg-[#FEE2E2]"
+                      >
+                        <Trash2 className="h-3 w-3" aria-hidden="true" />
+                        Delete Sample Questions ({sampleQuestions.length})
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {importAnalysis.duplicates.length > 0 && (
+                <div className="rounded-lg border border-[#FDE68A] bg-[#FFFBEB] p-4 text-xs text-[#92400E]">
+                  <p className="font-semibold">
+                    {importAnalysis.duplicates.length} duplicate{' '}
+                    {importAnalysis.duplicates.length === 1 ? 'question' : 'questions'} found — check the row{' '}
+                    {importAnalysis.duplicates.length === 1 ? 'number' : 'numbers'} below:
+                  </p>
+                  <ul className="mt-2 list-disc pl-5 space-y-1 max-h-36 overflow-y-auto">
+                    {importAnalysis.duplicates.map((dup, idx) => (
+                      <li key={`${dup.rowNum}-${idx}`}>
+                        <strong>Row {dup.rowNum}:</strong> Duplicate found —{' '}
+                        <span>“{dup.text}”</span> ({dup.reason}).
+                      </li>
+                    ))}
+                  </ul>
                 </div>
               )}
 
@@ -975,11 +1098,21 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
                 <button
                   type="button"
                   onClick={handleCommitImport}
-                  disabled={importPreview.length === 0 || importErrors.length > 0 || importing}
+                  disabled={
+                    importAnalysis.uniqueQuestions.length === 0 ||
+                    importErrors.length > 0 ||
+                    importing
+                  }
                   className="inline-flex items-center gap-2 rounded-lg bg-accent px-5 py-2 text-sm font-medium text-accent-fg hover:bg-accent-hover disabled:opacity-50"
                 >
                   {importing && <Loader2 className="h-4 w-4 animate-spin" />}
-                  Import {importPreview.length > 0 ? `${importPreview.length} Questions` : ''}
+                  {importAnalysis.uniqueQuestions.length === 0
+                    ? importAnalysis.duplicates.length > 0
+                      ? 'No new questions to add'
+                      : 'Import Questions'
+                    : importAnalysis.duplicates.length > 0
+                      ? `Add ${importAnalysis.uniqueQuestions.length} without duplicates`
+                      : `Import ${importAnalysis.uniqueQuestions.length} Questions`}
                 </button>
               </div>
             </div>

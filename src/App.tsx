@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthCheckSkeleton } from './components/Skeleton';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { OfflineBanner } from './components/OfflineBanner';
 import { ThemeBackdrop } from './components/theme/ThemeDecor';
 import { ThemeProvider } from './context/ThemeContext';
 import { useAuth } from './hooks/useAuth';
@@ -36,6 +37,7 @@ export default function App() {
       <ThemeProvider>
         <ThemeBackdrop />
         <div className="relative z-10">
+          <OfflineBanner />
           <BrowserRouter>
             <Routes>
               <Route path="/" element={<QuizPage />} />

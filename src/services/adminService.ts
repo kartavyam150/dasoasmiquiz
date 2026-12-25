@@ -84,11 +84,22 @@ export async function saveThemeConfig(
   try {
     const allowedSet = new Set(config.allowedThemes);
     allowedSet.add(config.activeTheme);
+    const schedules = Array.isArray(config.schedules)
+      ? config.schedules.slice(0, 20).map((s) => ({
+          id: s.id,
+          themeId: s.themeId,
+          startDate: s.startDate,
+          endDate: s.endDate,
+          enabled: Boolean(s.enabled),
+          ...(s.label?.trim() ? { label: s.label.trim().slice(0, 60) } : {}),
+        }))
+      : [];
     await setDoc(doc(db, 'settings', 'themeConfig'), {
       activeTheme: config.activeTheme,
       allowUserOverride: Boolean(config.allowUserOverride),
       allowedThemes: Array.from(allowedSet),
       greeting: config.greeting.trim().slice(0, 120),
+      schedules,
       updatedAt: serverTimestamp(),
     });
   } catch (error) {
@@ -331,6 +342,36 @@ export async function deleteDailySet(dateKey: string): Promise<void> {
     await deleteDoc(doc(db, 'dailySets', dateKey));
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export async function saveScheduledDailySet(
+  dateKey: string,
+  questionIds: string[],
+  mode: QuizConfig['distributionMode'] = 'SAME_FOR_ALL'
+): Promise<DailySet> {
+  const path = `dailySets/${dateKey}`;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) {
+    throw new Error('Please choose a valid date in YYYY-MM-DD format.');
+  }
+  if (questionIds.length < 1 || questionIds.length > 20) {
+    throw new Error('Please select between 1 and 20 questions for the scheduled set.');
+  }
+  try {
+    await setDoc(doc(db, 'dailySets', dateKey), {
+      dateKey,
+      questionIds,
+      mode,
+      createdAt: serverTimestamp(),
+    });
+    return {
+      dateKey,
+      questionIds,
+      mode,
+      createdAt: null,
+    };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
   }
 }
 

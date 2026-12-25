@@ -15,6 +15,7 @@ import {
   DEFAULT_THEME_CONFIG,
   isValidThemeId,
   type ThemeConfig,
+  type ThemeSchedule,
 } from '../types/theme';
 import {
   DEFAULT_QUIZ_CONFIG,
@@ -136,6 +137,22 @@ export async function getThemeConfig(): Promise<ThemeConfig> {
       : DEFAULT_THEME_CONFIG.allowedThemes;
     const allowedSet = new Set(rawAllowed);
     allowedSet.add(activeTheme);
+    const rawSchedules = Array.isArray(data.schedules)
+      ? data.schedules
+          .filter(
+            (s): s is ThemeSchedule =>
+              Boolean(s) &&
+              typeof s === 'object' &&
+              typeof s.id === 'string' &&
+              isValidThemeId(s.themeId) &&
+              typeof s.startDate === 'string' &&
+              /^\d{4}-\d{2}-\d{2}$/.test(s.startDate) &&
+              typeof s.endDate === 'string' &&
+              /^\d{4}-\d{2}-\d{2}$/.test(s.endDate) &&
+              typeof s.enabled === 'boolean'
+          )
+          .slice(0, 20)
+      : [];
     return {
       activeTheme,
       allowUserOverride:
@@ -144,6 +161,7 @@ export async function getThemeConfig(): Promise<ThemeConfig> {
           : DEFAULT_THEME_CONFIG.allowUserOverride,
       allowedThemes: Array.from(allowedSet),
       greeting: typeof data.greeting === 'string' ? data.greeting.trim() : '',
+      schedules: rawSchedules,
       updatedAt: data.updatedAt ?? null,
     };
   } catch {
