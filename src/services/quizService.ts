@@ -122,19 +122,19 @@ function recordSeenQuestions(
   }
 }
 
-export async function getThemeConfig(): Promise<ThemeConfig> {
+const THEME_CONFIG_CACHE_KEY = 'dasoasmi_theme_config_cache';
+
+export function readCachedThemeConfig(): ThemeConfig {
   try {
-    const snap = await getDoc(doc(db, 'settings', 'themeConfig'));
-    if (!snap.exists()) {
-      return { ...DEFAULT_THEME_CONFIG };
-    }
-    const data = snap.data() as Partial<ThemeConfig>;
+    const raw = localStorage.getItem(THEME_CONFIG_CACHE_KEY);
+    if (!raw) return { ...DEFAULT_THEME_CONFIG };
+    const data = JSON.parse(raw) as Partial<ThemeConfig>;
     const activeTheme = isValidThemeId(data.activeTheme)
       ? data.activeTheme
       : DEFAULT_THEME_CONFIG.activeTheme;
     const rawAllowed = Array.isArray(data.allowedThemes)
       ? data.allowedThemes.filter((id): id is typeof activeTheme => isValidThemeId(id))
-      : DEFAULT_THEME_CONFIG.allowedThemes;
+      : [activeTheme];
     const allowedSet = new Set(rawAllowed);
     allowedSet.add(activeTheme);
     const rawSchedules = Array.isArray(data.schedules)
@@ -162,10 +162,76 @@ export async function getThemeConfig(): Promise<ThemeConfig> {
       allowedThemes: Array.from(allowedSet),
       greeting: typeof data.greeting === 'string' ? data.greeting.trim() : '',
       schedules: rawSchedules,
-      updatedAt: data.updatedAt ?? null,
+      updatedAt: null,
     };
   } catch {
     return { ...DEFAULT_THEME_CONFIG };
+  }
+}
+
+export function writeCachedThemeConfig(config: ThemeConfig): void {
+  try {
+    localStorage.setItem(
+      THEME_CONFIG_CACHE_KEY,
+      JSON.stringify({
+        activeTheme: config.activeTheme,
+        allowUserOverride: Boolean(config.allowUserOverride),
+        allowedThemes: config.allowedThemes,
+        greeting: config.greeting,
+        schedules: config.schedules ?? [],
+      })
+    );
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export async function getThemeConfig(): Promise<ThemeConfig> {
+  try {
+    const snap = await getDoc(doc(db, 'settings', 'themeConfig'));
+    if (!snap.exists()) {
+      return readCachedThemeConfig();
+    }
+    const data = snap.data() as Partial<ThemeConfig>;
+    const activeTheme = isValidThemeId(data.activeTheme)
+      ? data.activeTheme
+      : DEFAULT_THEME_CONFIG.activeTheme;
+    const rawAllowed = Array.isArray(data.allowedThemes)
+      ? data.allowedThemes.filter((id): id is typeof activeTheme => isValidThemeId(id))
+      : [activeTheme];
+    const allowedSet = new Set(rawAllowed);
+    allowedSet.add(activeTheme);
+    const rawSchedules = Array.isArray(data.schedules)
+      ? data.schedules
+          .filter(
+            (s): s is ThemeSchedule =>
+              Boolean(s) &&
+              typeof s === 'object' &&
+              typeof s.id === 'string' &&
+              isValidThemeId(s.themeId) &&
+              typeof s.startDate === 'string' &&
+              /^\d{4}-\d{2}-\d{2}$/.test(s.startDate) &&
+              typeof s.endDate === 'string' &&
+              /^\d{4}-\d{2}-\d{2}$/.test(s.endDate) &&
+              typeof s.enabled === 'boolean'
+          )
+          .slice(0, 20)
+      : [];
+    const resolved: ThemeConfig = {
+      activeTheme,
+      allowUserOverride:
+        typeof data.allowUserOverride === 'boolean'
+          ? data.allowUserOverride
+          : DEFAULT_THEME_CONFIG.allowUserOverride,
+      allowedThemes: Array.from(allowedSet),
+      greeting: typeof data.greeting === 'string' ? data.greeting.trim() : '',
+      schedules: rawSchedules,
+      updatedAt: data.updatedAt ?? null,
+    };
+    writeCachedThemeConfig(resolved);
+    return resolved;
+  } catch {
+    return readCachedThemeConfig();
   }
 }
 

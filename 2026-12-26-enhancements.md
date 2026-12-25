@@ -116,6 +116,14 @@
 - **Festival Theme Auto-Schedule (`src/types/theme.ts`, `src/context/ThemeContext.tsx`, `src/components/admin/ThemesTab.tsx`, `src/services/quizService.ts`, `src/services/adminService.ts`, `firestore.rules`)**: Added optional date-range `schedules` on `settings/themeConfig` (IST) so festival themes activate automatically on scheduled dates and revert afterward.
 - **Pending Enhancements Tracker (`pending-enhancements.md`)**: Recorded **Weekly & Monthly Leaderboard** (#4) and **Bilingual Questions (EN/HI)** (#6) with design options and open decisions for the next session.
 
+### 13. Offline Theme Config Cache & Admin Offline Verification Fix
+- **Fail-Closed Theme Default & Cache (`src/types/theme.ts`, `src/services/quizService.ts`, `src/context/ThemeContext.tsx`)**:
+  - Changed `DEFAULT_THEME_CONFIG.allowUserOverride` to `false` so participants never see the Theme switcher before Firestore confirms it is allowed.
+  - Added `dasoasmi_theme_config_cache` in `localStorage` so returning devices keep the exact published theme, greeting, `allowUserOverride`, `allowedThemes`, and festival `schedules` even offline with zero flash.
+- **Admin Offline Access Check (`src/hooks/useAuth.ts`, `src/pages/AdminLoginPage.tsx`)**:
+  - Distinguished `offline-error` from confirmed `not-admin` when `getDoc('admins/{uid}')` fails due to network/offline errors.
+  - Added a clean **"Unable to verify access offline"** card (no false `"Admin record not found"`, no UID or Firebase Console setup instructions exposed on network errors) and automatic retry on `window 'online'`.
+
 ---
 
 ## Recap of Earlier Milestones Since `2026-12-22-enhancements.md`
