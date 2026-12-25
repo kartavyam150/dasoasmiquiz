@@ -10,6 +10,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { AppHeader } from '../components/AppHeader';
+import { InstallAppButton } from '../components/InstallAppButton';
 import { ThemeCardCorners, ThemeDivider, ThemeHeroBanner } from '../components/theme/ThemeDecor';
 import { useTheme } from '../context/ThemeContext';
 import { getWhatsappConfig } from '../services/quizService';
@@ -123,7 +124,7 @@ export function AboutPage() {
             </p>
           </section>
 
-          <div className="pt-2">
+          <div className="flex flex-wrap items-center gap-3 pt-2">
             <Link
               to="/"
               className="theme-btn inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-accent px-6 py-2.5 text-sm font-medium text-accent-fg transition-colors hover:bg-accent-hover shadow-sm"
@@ -131,6 +132,7 @@ export function AboutPage() {
               Take Today’s Quiz
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
+            <InstallAppButton label="Add to Home Screen" />
           </div>
         </div>
       </main>

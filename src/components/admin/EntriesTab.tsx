@@ -7,6 +7,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Download,
+  MessageCircle,
   Search,
   Trash2,
   X,
@@ -44,6 +45,16 @@ type SortKey = 'date' | 'score' | 'duration';
 type EntriesViewMode = 'completed' | 'incomplete';
 
 const PAGE_SIZE = 15;
+
+function buildFollowUpWhatsAppUrl(start: QuizStartRecord): string {
+  const digits = start.normalizedPhone.replace(/\D/g, '');
+  const waPhone = digits.length === 10 ? `91${digits}` : digits;
+  const greeting = start.name?.trim()
+    ? `Hare Krishna ${start.name.trim()}!`
+    : 'Hare Krishna!';
+  const message = `${greeting} We noticed you started today's Dasoasmi Daily Quiz. Whenever you're ready, you can complete it here: https://dasoasmiquiz.vercel.app/`;
+  return `https://wa.me/${waPhone}?text=${encodeURIComponent(message)}`;
+}
 
 export function EntriesTab({
   entries,
@@ -804,14 +815,26 @@ export function EntriesTab({
                       {start.displayPhone} · {start.age ?? '—'} · {start.gender || '—'}
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setDeleteStartTarget(start)}
-                    aria-label={`Delete started record for ${start.name || start.displayPhone}`}
-                    className="shrink-0 rounded-md border border-border bg-surface p-2 text-ink-muted hover:border-[#FECACA] hover:bg-[#FEF2F2] hover:text-[#991B1B]"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  </button>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <a
+                      href={buildFollowUpWhatsAppUrl(start)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`Send WhatsApp reminder to ${start.name || start.displayPhone}`}
+                      title="Follow up on WhatsApp"
+                      className="rounded-md border border-border bg-surface p-2 text-ink-muted hover:border-[#86EFAC] hover:bg-[#F0FDF4] hover:text-[#166534]"
+                    >
+                      <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => setDeleteStartTarget(start)}
+                      aria-label={`Delete started record for ${start.name || start.displayPhone}`}
+                      className="rounded-md border border-border bg-surface p-2 text-ink-muted hover:border-[#FECACA] hover:bg-[#FEF2F2] hover:text-[#991B1B]"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  </div>
                 </li>
               ))}
             </ul>
@@ -861,14 +884,26 @@ export function EntriesTab({
                         </span>
                       </td>
                       <td className="px-4 py-2.5 text-right whitespace-nowrap">
-                        <button
-                          type="button"
-                          onClick={() => setDeleteStartTarget(start)}
-                          aria-label={`Delete started record for ${start.name || start.displayPhone}`}
-                          className="rounded-md border border-border bg-surface p-1.5 text-ink-muted hover:border-[#FECACA] hover:bg-[#FEF2F2] hover:text-[#991B1B]"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                        </button>
+                        <div className="inline-flex items-center justify-end gap-1.5">
+                          <a
+                            href={buildFollowUpWhatsAppUrl(start)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label={`Send WhatsApp reminder to ${start.name || start.displayPhone}`}
+                            title="Follow up on WhatsApp"
+                            className="rounded-md border border-border bg-surface p-1.5 text-ink-muted hover:border-[#86EFAC] hover:bg-[#F0FDF4] hover:text-[#166534]"
+                          >
+                            <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                          </a>
+                          <button
+                            type="button"
+                            onClick={() => setDeleteStartTarget(start)}
+                            aria-label={`Delete started record for ${start.name || start.displayPhone}`}
+                            className="rounded-md border border-border bg-surface p-1.5 text-ink-muted hover:border-[#FECACA] hover:bg-[#FEF2F2] hover:text-[#991B1B]"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}

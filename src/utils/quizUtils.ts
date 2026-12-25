@@ -1,4 +1,3 @@
-import * as XLSX from 'xlsx';
 import {
   DIFFICULTY_OPTIONS,
   VALIDATION_LIMITS,
@@ -388,23 +387,68 @@ function parseTabularQuestions(
   return { questions, errors, totalRows: dataRows.length };
 }
 
-export function parseQuestionsExcel(buffer: ArrayBuffer): BulkImportParseResult {
-  let workbook: XLSX.WorkBook;
+function downloadBlobFile(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.setAttribute('href', url);
+  link.setAttribute('download', filename);
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
+
+function unwrapExcelCellValue(value: unknown): unknown {
+  if (value === null || value === undefined) return '';
+  if (typeof value === 'object') {
+    if ('richText' in value && Array.isArray((value as { richText?: { text?: string }[] }).richText)) {
+      return (value as { richText: { text?: string }[] }).richText
+        .map((part) => part.text ?? '')
+        .join('');
+    }
+    if ('result' in value) {
+      return unwrapExcelCellValue((value as { result: unknown }).result);
+    }
+    if ('text' in value && typeof (value as { text?: unknown }).text === 'string') {
+      return (value as { text: string }).text;
+    }
+    if (value instanceof Date) {
+      return value.toISOString();
+    }
+  }
+  return value;
+}
+
+async function createExcelWorkbook() {
+  const ExcelJS = await import('exceljs');
+  const WorkbookClass =
+    (ExcelJS as unknown as { Workbook?: typeof ExcelJS.Workbook }).Workbook ??
+    (ExcelJS as unknown as { default?: { Workbook?: typeof ExcelJS.Workbook } }).default?.Workbook;
+  if (!WorkbookClass) {
+    throw new Error('Unable to initialize Excel workbook engine.');
+  }
+  return new WorkbookClass();
+}
+
+export async function parseQuestionsExcel(buffer: ArrayBuffer): Promise<BulkImportParseResult> {
+  const workbook = await createExcelWorkbook();
   try {
-    workbook = XLSX.read(buffer, { type: 'array' });
+    await workbook.xlsx.load(buffer);
   } catch {
     return {
       questions: [],
       totalRows: 0,
-      errors: ['Unable to read the Excel file. Please upload a valid .xlsx or .xls file.'],
+      errors: [
+        'Unable to read the Excel file. Please upload a valid .xlsx file (save legacy .xls files as .xlsx first).',
+      ],
     };
   }
 
-  const targetSheetName =
-    workbook.SheetNames.find((n) => n.trim().toLowerCase() === 'questions') ??
-    workbook.SheetNames[0];
+  const targetSheet =
+    workbook.worksheets.find((ws) => ws.name.trim().toLowerCase() === 'questions') ??
+    workbook.worksheets[0];
 
-  if (!targetSheetName) {
+  if (!targetSheet) {
     return {
       questions: [],
       totalRows: 0,
@@ -412,11 +456,16 @@ export function parseQuestionsExcel(buffer: ArrayBuffer): BulkImportParseResult 
     };
   }
 
-  const sheet = workbook.Sheets[targetSheetName];
-  const rows = XLSX.utils.sheet_to_json<unknown[]>(sheet, {
-    header: 1,
-    defval: '',
-    blankrows: false,
+  const rows: unknown[][] = [];
+  let maxCols = 0;
+  targetSheet.eachRow({ includeEmpty: false }, (row) => {
+    const colCount = Math.max(row.cellCount, row.actualCellCount, maxCols);
+    if (colCount > maxCols) maxCols = colCount;
+    const values: unknown[] = [];
+    for (let c = 1; c <= colCount; c++) {
+      values.push(unwrapExcelCellValue(row.getCell(c).value));
+    }
+    rows.push(values);
   });
 
   const nonEmptyRows = rows.filter(
@@ -436,8 +485,8 @@ export function parseQuestionsExcel(buffer: ArrayBuffer): BulkImportParseResult 
   return parseTabularQuestions(nonEmptyRows[0], nonEmptyRows.slice(1), 'Excel');
 }
 
-export function downloadQuestionImportTemplate(): void {
-  const wb = XLSX.utils.book_new();
+export async function downloadQuestionImportTemplate(): Promise<void> {
+  const wb = await createExcelWorkbook();
 
   const questionHeaders = [
     'text',
@@ -465,20 +514,22 @@ export function downloadQuestionImportTemplate(): void {
     true,
   ];
 
-  const questionsSheet = XLSX.utils.aoa_to_sheet([questionHeaders, exampleRow]);
-  questionsSheet['!cols'] = [
-    { wch: 48 },
-    { wch: 20 },
-    { wch: 20 },
-    { wch: 20 },
-    { wch: 20 },
-    { wch: 14 },
-    { wch: 20 },
-    { wch: 12 },
-    { wch: 48 },
-    { wch: 10 },
+  const questionsSheet = wb.addWorksheet('Questions');
+  questionsSheet.columns = [
+    { width: 48 },
+    { width: 20 },
+    { width: 20 },
+    { width: 20 },
+    { width: 20 },
+    { width: 14 },
+    { width: 20 },
+    { width: 12 },
+    { width: 48 },
+    { width: 10 },
   ];
-  XLSX.utils.book_append_sheet(wb, questionsSheet, 'Questions');
+  const qHeaderRow = questionsSheet.addRow(questionHeaders);
+  qHeaderRow.font = { bold: true };
+  questionsSheet.addRow(exampleRow);
 
   const instructionsRows = [
     ['Column', 'Required', 'Allowed Values / Format', 'Details & Limits', 'Example'],
@@ -494,24 +545,33 @@ export function downloadQuestionImportTemplate(): void {
     ['isActive', 'No', 'true or false (or 1 / 0)', 'Optional. Defaults to true if left blank.', true],
   ];
 
-  const instructionsSheet = XLSX.utils.aoa_to_sheet(instructionsRows);
-  instructionsSheet['!cols'] = [
-    { wch: 14 },
-    { wch: 10 },
-    { wch: 24 },
-    { wch: 52 },
-    { wch: 44 },
+  const instructionsSheet = wb.addWorksheet('Instructions');
+  instructionsSheet.columns = [
+    { width: 14 },
+    { width: 10 },
+    { width: 24 },
+    { width: 52 },
+    { width: 44 },
   ];
-  XLSX.utils.book_append_sheet(wb, instructionsSheet, 'Instructions');
+  instructionsRows.forEach((row, idx) => {
+    const added = instructionsSheet.addRow(row);
+    if (idx === 0) added.font = { bold: true };
+  });
 
-  XLSX.writeFile(wb, 'dasoasmi-questions-template.xlsx');
+  const buffer = await wb.xlsx.writeBuffer();
+  downloadBlobFile(
+    new Blob([buffer], {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    }),
+    'dasoasmi-questions-template.xlsx'
+  );
 }
 
-export function exportQuestionsToExcel(
+export async function exportQuestionsToExcel(
   questions: Question[],
   filename: string = 'dasoasmi-question-bank.xlsx'
-): void {
-  const wb = XLSX.utils.book_new();
+): Promise<void> {
+  const wb = await createExcelWorkbook();
 
   const headers = [
     'text',
@@ -526,34 +586,44 @@ export function exportQuestionsToExcel(
     'isActive',
   ];
 
-  const rows = questions.map((q) => [
-    q.text,
-    q.options[0] ?? '',
-    q.options[1] ?? '',
-    q.options[2] ?? '',
-    q.options[3] ?? '',
-    q.correctIndex,
-    q.category ?? '',
-    q.difficulty ?? '',
-    q.explanation ?? '',
-    q.isActive,
-  ]);
-
-  const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
-  ws['!cols'] = [
-    { wch: 48 },
-    { wch: 22 },
-    { wch: 22 },
-    { wch: 22 },
-    { wch: 22 },
-    { wch: 14 },
-    { wch: 20 },
-    { wch: 12 },
-    { wch: 48 },
-    { wch: 10 },
+  const ws = wb.addWorksheet('Questions');
+  ws.columns = [
+    { width: 48 },
+    { width: 22 },
+    { width: 22 },
+    { width: 22 },
+    { width: 22 },
+    { width: 14 },
+    { width: 20 },
+    { width: 12 },
+    { width: 48 },
+    { width: 10 },
   ];
-  XLSX.utils.book_append_sheet(wb, ws, 'Questions');
-  XLSX.writeFile(wb, filename);
+  const headerRow = ws.addRow(headers);
+  headerRow.font = { bold: true };
+
+  questions.forEach((q) => {
+    ws.addRow([
+      q.text,
+      q.options[0] ?? '',
+      q.options[1] ?? '',
+      q.options[2] ?? '',
+      q.options[3] ?? '',
+      q.correctIndex,
+      q.category ?? '',
+      q.difficulty ?? '',
+      q.explanation ?? '',
+      q.isActive,
+    ]);
+  });
+
+  const buffer = await wb.xlsx.writeBuffer();
+  downloadBlobFile(
+    new Blob([buffer], {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    }),
+    filename
+  );
 }
 
 function parseCsvLine(line: string): string[] {
