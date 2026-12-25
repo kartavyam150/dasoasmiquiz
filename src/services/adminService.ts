@@ -26,6 +26,7 @@ import {
   type QuestionInput,
   type QuizConfig,
   type QuizEntry,
+  type QuizStartRecord,
   type WhatsappConfig,
 } from '../types/quiz';
 import { getPreviousDateKey } from '../utils/quizUtils';
@@ -275,6 +276,29 @@ export async function deleteEntryWithLock(entryId: string): Promise<void> {
     batch.delete(doc(db, 'entries', entryId));
     batch.delete(doc(db, 'attemptLocks', entryId));
     await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export async function listQuizStarts(): Promise<QuizStartRecord[]> {
+  const path = 'quizStarts';
+  try {
+    const q = query(collection(db, 'quizStarts'), orderBy('startedAt', 'desc'), limit(5000));
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => ({
+      id: d.id,
+      ...(d.data() as Omit<QuizStartRecord, 'id'>),
+    }));
+  } catch {
+    return [];
+  }
+}
+
+export async function deleteQuizStart(startId: string): Promise<void> {
+  const path = `quizStarts/${startId}`;
+  try {
+    await deleteDoc(doc(db, 'quizStarts', startId));
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
   }

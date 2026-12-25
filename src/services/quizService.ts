@@ -30,6 +30,8 @@ import {
 import {
   getDateKeyInTimezone,
   getPreviousDateKey,
+  isValidNormalizedPhone,
+  normalizePhoneNumber,
   shuffleArray,
 } from '../utils/quizUtils';
 
@@ -229,6 +231,58 @@ export async function hasAttemptedToday(
     return snap.exists();
   } catch (error) {
     handleFirestoreError(error, OperationType.GET, path);
+  }
+}
+
+/**
+ * Records participant contact details (phone + any filled fields) immediately
+ * on valid phone blur or when starting today's quiz, so admins still have the
+ * number even if the user leaves before submitting.
+ * Never throws so quiz participation is never blocked by transient/duplicate errors.
+ */
+export async function recordQuizStart(
+  participant: {
+    normalizedPhone: string;
+    displayPhone: string;
+    name?: string;
+    age?: number;
+    gender?: ParticipantDetails['gender'] | '';
+  },
+  dateKey: string
+): Promise<void> {
+  const normalizedPhone = normalizePhoneNumber(participant.normalizedPhone);
+  if (normalizedPhone.length !== 10 || !isValidNormalizedPhone(normalizedPhone)) {
+    return;
+  }
+
+  const startId = buildSessionKey(normalizedPhone, dateKey);
+  const payload: Record<string, unknown> = {
+    normalizedPhone,
+    displayPhone: (participant.displayPhone || normalizedPhone).trim().slice(0, 24),
+    dateKey,
+    startedAt: serverTimestamp(),
+  };
+
+  const trimmedName = (participant.name ?? '').trim().slice(0, 120);
+  if (trimmedName.length >= 1) {
+    payload.name = trimmedName;
+  }
+  if (
+    typeof participant.age === 'number' &&
+    Number.isInteger(participant.age) &&
+    participant.age >= 5 &&
+    participant.age <= 120
+  ) {
+    payload.age = participant.age;
+  }
+  if (participant.gender === 'Male' || participant.gender === 'Female') {
+    payload.gender = participant.gender;
+  }
+
+  try {
+    await setDoc(doc(db, 'quizStarts', startId), payload);
+  } catch {
+    // Ignore if already recorded today or rules are not yet published
   }
 }
 

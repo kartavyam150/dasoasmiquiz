@@ -1,7 +1,17 @@
-import { Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Globe, Instagram, Printer } from 'lucide-react';
 
 export function PosterPage() {
+  const navigate = useNavigate();
+
+  const handleBack = () => {
+    if (window.history.length > 1) {
+      navigate(-1);
+    } else {
+      navigate('/');
+    }
+  };
+
   return (
     <div className="poster-root min-h-screen bg-[#DFE4EC] text-[#111827]">
       <style>{`
@@ -79,13 +89,14 @@ export function PosterPage() {
       {/* Screen-only toolbar */}
       <div className="poster-toolbar sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-[#DFE4EC] bg-white/95 px-4 py-3 backdrop-blur-sm sm:px-6">
         <div className="flex items-center gap-3">
-          <Link
-            to="/admin"
+          <button
+            type="button"
+            onClick={handleBack}
             className="inline-flex items-center gap-1.5 rounded-lg border border-[#E4E7EC] bg-white px-3 py-1.5 text-xs font-medium text-[#111827] hover:bg-[#F0F2F5]"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             Back
-          </Link>
+          </button>
           <span className="hidden text-xs text-[#4B5563] sm:inline">
             Bilingual A4 Poster (210 × 297 mm) — set scale to 100%, margins to None, and enable Background graphics.
           </span>

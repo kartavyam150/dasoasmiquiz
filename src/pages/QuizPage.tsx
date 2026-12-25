@@ -31,6 +31,7 @@ import {
   getSavedDraft,
   getWhatsappConfig,
   hasAttemptedToday,
+  recordQuizStart,
   saveDraft,
   startOrResumeQuizSession,
   submitQuizAttemptAtomic,
@@ -159,6 +160,7 @@ export function QuizPage() {
   };
 
   const autoSubmittingRef = useRef(false);
+  const capturedStartsRef = useRef<Set<string>>(new Set());
   const sessionRef = useRef<InProgressQuizSession | null>(null);
   const questionsRef = useRef<Question[]>([]);
   const configRef = useRef<QuizConfig>(DEFAULT_QUIZ_CONFIG);
@@ -368,6 +370,44 @@ export function QuizPage() {
     };
   };
 
+  const handlePhoneBlur = async () => {
+    const normalized = normalizePhoneNumber(phone);
+    if (!normalized) return;
+
+    if (normalized.length !== 10 || !isValidNormalizedPhone(normalized)) {
+      setFormErrors((prev) => ({
+        ...prev,
+        phone: 'Please use a valid 10-digit phone number (starting with 6–9).',
+      }));
+      return;
+    }
+
+    setFormErrors((prev) => (prev.phone ? { ...prev, phone: undefined } : prev));
+
+    const startKey = buildSessionKey(normalized, dateKey);
+    if (capturedStartsRef.current.has(startKey)) return;
+    capturedStartsRef.current.add(startKey);
+
+    const parsedAge = Number(age);
+    const validAge =
+      Number.isInteger(parsedAge) &&
+      parsedAge >= VALIDATION_LIMITS.AGE_MIN &&
+      parsedAge <= VALIDATION_LIMITS.AGE_MAX
+        ? parsedAge
+        : undefined;
+
+    await recordQuizStart(
+      {
+        normalizedPhone: normalized,
+        displayPhone: normalized,
+        name: name.trim(),
+        age: validAge,
+        gender,
+      },
+      dateKey
+    );
+  };
+
   const handleStart = async (e: React.FormEvent) => {
     e.preventDefault();
     setActionError(null);
@@ -387,6 +427,11 @@ export function QuizPage() {
         setStage('blocked');
         return;
       }
+
+      // Step 1b: capture participant details immediately (write-once, non-blocking)
+      // so contact details are retained even if the user closes before submitting.
+      // Does NOT create an attemptLock, so resuming/retaking before submission stays allowed.
+      void recordQuizStart(participant, todayKey);
 
       // Step 2: start fresh or resume local draft for exact same questions
       const result = await startOrResumeQuizSession(participant, freshConfig);
@@ -519,6 +564,40 @@ export function QuizPage() {
                   )}
                 </div>
 
+                <div>
+                  <label
+                    htmlFor="participant-phone"
+                    className="block text-sm font-medium text-ink"
+                  >
+                    Phone number
+                  </label>
+                  <input
+                    id="participant-phone"
+                    type="tel"
+                    inputMode="numeric"
+                    autoComplete="tel"
+                    value={phone}
+                    onChange={(e) => {
+                      const digitsOnly = normalizePhoneNumber(e.target.value).slice(0, 10);
+                      setPhone(digitsOnly);
+                      if (formErrors.phone) setFormErrors((f) => ({ ...f, phone: undefined }));
+                    }}
+                    onBlur={handlePhoneBlur}
+                    placeholder="e.g., 9876543210"
+                    className={`mt-1.5 block w-full rounded-lg border bg-surface px-3.5 py-2.5 text-sm text-ink font-mono tabular-nums placeholder:font-sans placeholder:text-ink-muted transition-colors ${
+                      formErrors.phone ? 'border-[#DC2626]' : 'border-border-strong'
+                    }`}
+                  />
+                  {formErrors.phone ? (
+                    <p className="mt-1.5 text-xs text-[#991B1B]">{formErrors.phone}</p>
+                  ) : normalizedPhonePreview.length === 10 &&
+                    !isValidNormalizedPhone(normalizedPhonePreview) ? (
+                    <p className="mt-1.5 text-xs text-[#991B1B]">
+                      Please use a valid 10-digit phone number (starting with 6–9).
+                    </p>
+                  ) : null}
+                </div>
+
                 <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                   <div>
                     <label
@@ -578,53 +657,6 @@ export function QuizPage() {
                       <p className="mt-1.5 text-xs text-[#991B1B]">{formErrors.gender}</p>
                     )}
                   </div>
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="participant-phone"
-                    className="block text-sm font-medium text-ink"
-                  >
-                    Phone number
-                  </label>
-                  <input
-                    id="participant-phone"
-                    type="tel"
-                    inputMode="numeric"
-                    autoComplete="tel"
-                    value={phone}
-                    onChange={(e) => {
-                      const digitsOnly = normalizePhoneNumber(e.target.value).slice(0, 10);
-                      setPhone(digitsOnly);
-                      if (formErrors.phone) setFormErrors((f) => ({ ...f, phone: undefined }));
-                    }}
-                    placeholder="e.g., 9876543210"
-                    className={`mt-1.5 block w-full rounded-lg border bg-surface px-3.5 py-2.5 text-sm text-ink font-mono tabular-nums placeholder:font-sans placeholder:text-ink-muted transition-colors ${
-                      formErrors.phone ? 'border-[#DC2626]' : 'border-border-strong'
-                    }`}
-                  />
-                  {formErrors.phone ? (
-                    <p className="mt-1.5 text-xs text-[#991B1B]">{formErrors.phone}</p>
-                  ) : normalizedPhonePreview.length === 10 &&
-                    !isValidNormalizedPhone(normalizedPhonePreview) ? (
-                    <p className="mt-1.5 text-xs text-[#991B1B]">
-                      Please use a valid 10-digit phone number (starting with 6–9).
-                    </p>
-                  ) : (
-                    <p className="mt-1.5 text-xs text-ink-muted">
-                      {normalizedPhonePreview && isValidNormalizedPhone(normalizedPhonePreview) ? (
-                        <>
-                          Attempt key:{' '}
-                          <span className="font-mono tabular-nums text-ink-secondary">
-                            {normalizedPhonePreview}
-                          </span>
-                          {' · '}kept private from other participants.
-                        </>
-                      ) : (
-                        'Enter your 10-digit mobile number (digits only, starting with 6–9).'
-                      )}
-                    </p>
-                  )}
                 </div>
               </div>
 

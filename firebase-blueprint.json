@@ -219,6 +219,21 @@
       },
       "required": ["dateKey", "submittedAt"]
     },
+    "QuizStartRecord": {
+      "title": "QuizStartRecord",
+      "description": "Write-once participant contact record captured on valid phone blur or when starting today's quiz, strictly admin-readable.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "age": { "type": "integer" },
+        "normalizedPhone": { "type": "string", "minLength": 10, "maxLength": 15 },
+        "displayPhone": { "type": "string", "minLength": 7, "maxLength": 24 },
+        "gender": { "type": "string", "enum": ["Male", "Female"] },
+        "dateKey": { "type": "string", "minLength": 10, "maxLength": 10 },
+        "startedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["normalizedPhone", "displayPhone", "dateKey", "startedAt"]
+    },
     "QuizEntry": {
       "title": "QuizEntry",
       "description": "Completed participant quiz submission containing PII restricted strictly to admins.",
@@ -354,6 +369,10 @@
     "/attemptLocks/{lockId}": {
       "schema": { "$ref": "#/entities/AttemptLock" },
       "description": "Non-PII completion locks keyed by {normalizedPhone}_{dateKey}."
+    },
+    "/quizStarts/{startId}": {
+      "schema": { "$ref": "#/entities/QuizStartRecord" },
+      "description": "Participant details captured immediately when starting a quiz, keyed by {normalizedPhone}_{dateKey}."
     },
     "/entries/{entryId}": {
       "schema": { "$ref": "#/entities/QuizEntry" },

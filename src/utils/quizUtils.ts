@@ -6,6 +6,7 @@ import {
   type Question,
   type QuestionInput,
   type QuizEntry,
+  type QuizStartRecord,
 } from '../types/quiz';
 
 /**
@@ -184,6 +185,52 @@ export function exportEntriesToCsv(
     entry.durationSeconds,
     formatDuration(entry.durationSeconds),
     entry.distributionMode,
+  ]);
+
+  const csvContent = [
+    headers.map(escapeCsvCell).join(','),
+    ...rows.map((row) => row.map(escapeCsvCell).join(',')),
+  ].join('\r\n');
+
+  const blob = new Blob([`\uFEFF${csvContent}`], {
+    type: 'text/csv;charset=utf-8;',
+  });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.setAttribute('href', url);
+  link.setAttribute('download', filename);
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
+
+export function exportQuizStartsToCsv(
+  starts: QuizStartRecord[],
+  completedIds: Set<string>,
+  timezone: string,
+  filename: string = 'dasoasmi-started-participants.csv'
+): void {
+  const headers = [
+    'Date',
+    'Started Time',
+    'Full Name',
+    'Age',
+    'Display Phone',
+    'Normalized Phone',
+    'Gender',
+    'Status',
+  ];
+
+  const rows = starts.map((s) => [
+    s.dateKey,
+    formatTimeFromTimestamp(s.startedAt, timezone),
+    s.name ?? '',
+    s.age ?? '',
+    s.displayPhone,
+    s.normalizedPhone,
+    s.gender ?? '',
+    completedIds.has(s.id) ? 'Completed' : 'Not Submitted',
   ]);
 
   const csvContent = [
