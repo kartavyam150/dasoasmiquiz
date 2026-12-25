@@ -7,10 +7,13 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { getThemeConfig } from '../services/quizService';
+import {
+  getThemeConfig,
+  readCachedThemeConfig,
+  writeCachedThemeConfig,
+} from '../services/quizService';
 import { getDateKeyInTimezone } from '../utils/quizUtils';
 import {
-  DEFAULT_THEME_CONFIG,
   THEME_LIST,
   THEME_MAP,
   isValidThemeId,
@@ -58,7 +61,7 @@ function readStoredUserTheme(): ThemeId | null {
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [globalConfig, setGlobalConfig] = useState<ThemeConfig>(DEFAULT_THEME_CONFIG);
+  const [globalConfig, setGlobalConfig] = useState<ThemeConfig>(readCachedThemeConfig);
   const [userTheme, setUserThemeState] = useState<ThemeId | null>(readStoredUserTheme);
   const [preview, setPreview] = useState<{ theme: ThemeId; greeting?: string } | null>(
     null
@@ -146,6 +149,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       allowedThemes: Array.from(allowedSet),
     };
     setGlobalConfig(normalized);
+    writeCachedThemeConfig(normalized);
     setPreview(null);
     if (
       !normalized.allowUserOverride ||

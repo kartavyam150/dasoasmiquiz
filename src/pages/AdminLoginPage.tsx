@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, Copy, Loader2, LogOut, RefreshCw, ShieldAlert } from 'lucide-react';
+import { Check, Copy, Loader2, LogOut, RefreshCw, ShieldAlert, WifiOff } from 'lucide-react';
 import { AppHeader } from '../components/AppHeader';
 import { StatusBanner } from '../components/StatusBanner';
 import { ThemeCardCorners } from '../components/theme/ThemeDecor';
@@ -46,8 +46,11 @@ export function AdminLoginPage({ authState }: AdminLoginPageProps) {
     }
   };
 
+  const offlineVerificationFailed =
+    authState.user && !authState.isAdmin && !authState.checkingAdmin && authState.adminCheckFailed;
+
   const signedInNotAdmin =
-    authState.user && !authState.isAdmin && !authState.checkingAdmin;
+    authState.user && !authState.isAdmin && !authState.checkingAdmin && !authState.adminCheckFailed;
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -55,7 +58,42 @@ export function AdminLoginPage({ authState }: AdminLoginPageProps) {
 
       <main className="flex-1 flex items-center justify-center px-4 py-12 sm:px-6">
         <div className="w-full max-w-md">
-          {signedInNotAdmin ? (
+          {offlineVerificationFailed ? (
+            <div className="theme-card rounded-2xl border p-7 sm:p-8">
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#FFFBEB] text-[#92400E]">
+                <WifiOff className="h-5 w-5" aria-hidden="true" />
+              </div>
+              <h1 className="mt-4 text-xl font-semibold text-ink">
+                Unable to verify access offline
+              </h1>
+              <p className="mt-2 text-sm leading-relaxed text-ink-secondary">
+                You are signed in as{' '}
+                <span className="font-medium text-ink">
+                  {authState.user?.email}
+                </span>
+                , but we couldn’t reach the database to confirm admin permissions while offline. Access will re-check automatically when you’re back online.
+              </p>
+
+              <div className="mt-6 flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={authState.refreshAdminCheck}
+                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-medium text-accent-fg hover:bg-accent-hover transition-colors whitespace-nowrap"
+                >
+                  <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                  Retry Check
+                </button>
+                <button
+                  type="button"
+                  onClick={authState.logOut}
+                  className="inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-surface px-4 py-2.5 text-sm font-medium text-ink hover:bg-surface-muted transition-colors whitespace-nowrap"
+                >
+                  <LogOut className="h-4 w-4" aria-hidden="true" />
+                  Sign Out
+                </button>
+              </div>
+            </div>
+          ) : signedInNotAdmin ? (
             <div className="theme-card rounded-2xl border p-7 sm:p-8">
               <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#FFFBEB] text-[#92400E]">
                 <ShieldAlert className="h-5 w-5" aria-hidden="true" />

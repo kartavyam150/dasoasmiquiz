@@ -195,8 +195,8 @@ export const VALID_THEME_IDS: readonly ThemeId[] = THEME_LIST.map((t) => t.id);
 
 export const DEFAULT_THEME_CONFIG: ThemeConfig = {
   activeTheme: 'classic',
-  allowUserOverride: true,
-  allowedThemes: ['classic', 'mandalaArt', 'gita', 'rathYatra', 'janmashtami', 'kartik'],
+  allowUserOverride: false,
+  allowedThemes: ['classic'],
   greeting: '',
   schedules: [],
 };
