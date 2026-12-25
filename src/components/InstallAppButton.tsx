@@ -12,18 +12,19 @@ export function InstallAppButton({
   label = 'Install App',
 }: InstallAppButtonProps) {
   const { canPrompt, isIos, canShow, promptInstall } = useInstallPrompt();
-  const [showIosTip, setShowIosTip] = useState(false);
+  const [showTip, setShowTip] = useState(false);
 
   if (!canShow) return null;
 
   const handleClick = async () => {
     if (canPrompt) {
-      await promptInstall();
+      const result = await promptInstall();
+      if (result === 'unavailable') {
+        setShowTip(true);
+      }
       return;
     }
-    if (isIos) {
-      setShowIosTip((prev) => !prev);
-    }
+    setShowTip((prev) => !prev);
   };
 
   return (
@@ -37,11 +38,20 @@ export function InstallAppButton({
         <span>{label}</span>
       </button>
 
-      {showIosTip && isIos && (
-        <p className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-center text-[11px] text-ink-secondary">
+      {showTip && (
+        <p className="inline-flex max-w-sm items-center justify-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-center text-[11px] text-ink-secondary">
           <Share className="h-3 w-3 shrink-0 text-accent" aria-hidden="true" />
           <span>
-            Tap <strong>Share</strong> in Safari, then <strong>Add to Home Screen</strong>.
+            {isIos ? (
+              <>
+                Tap <strong>Share</strong> in Safari, then <strong>Add to Home Screen</strong>.
+              </>
+            ) : (
+              <>
+                Open your browser menu (<strong>⋮</strong>) and tap{' '}
+                <strong>Install app / Add to Home Screen</strong>.
+              </>
+            )}
           </span>
         </p>
       )}

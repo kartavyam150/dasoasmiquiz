@@ -101,6 +101,10 @@
 ### 10. Project Rule in `agents.md`
 - **`agents.md`**: Added the **Daily Enhancement Log on Every Commit** workspace rule so every future commit creates or updates that day's `YYYY-MM-DD-enhancements.md` and stages it alongside code changes in the same commit.
 
+### 11. PWA Install Button Visibility & Early Prompt Capture Fix
+- **`src/hooks/useInstallPrompt.ts` & `src/main.tsx`**: Exported and invoked `initInstallPrompt()` immediately at app startup so early `beforeinstallprompt` events fired while Firestore config loads are never missed.
+- **`src/components/InstallAppButton.tsx`**: Updated `canShow` to stay visible on all non-installed browsers; triggers the native 1-tap install dialog when ready, shows a Safari Share tip on iOS, and shows a browser menu (`⋮`) fallback tip on other browsers until installed.
+
 ---
 
 ## Recap of Earlier Milestones Since `2026-12-22-enhancements.md`
