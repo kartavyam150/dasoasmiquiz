@@ -98,6 +98,9 @@
 - Deployed updated `firestore.rules` to `igneous-cinema-mm2sj`.
 - Added day-wise enhancement logs covering full repo history (`2026-12-21-enhancements.md` through `2026-12-26-enhancements.md`).
 
+### 10. Project Rule in `agents.md`
+- **`agents.md`**: Added the **Daily Enhancement Log on Every Commit** workspace rule so every future commit creates or updates that day's `YYYY-MM-DD-enhancements.md` and stages it alongside code changes in the same commit.
+
 ---
 
 ## Recap of Earlier Milestones Since `2026-12-22-enhancements.md`
