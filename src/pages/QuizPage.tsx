@@ -139,8 +139,8 @@ export function QuizPage() {
       ? `${completedSummary.percentage}`
       : completedSummary.percentage.toFixed(1);
     const body = isFullScore
-      ? `I just took today's Dasoasmi Daily Quiz and scored a perfect ${completedSummary.score}/${completedSummary.totalQuestions} (${pct}%) - Leaderboard Topper!`
-      : `I just took today's Dasoasmi Daily Quiz and scored ${completedSummary.score}/${completedSummary.totalQuestions} (${pct}%).`;
+      ? `I just completed today's Dasoasmi Daily Quiz with a perfect score of ${completedSummary.score}/${completedSummary.totalQuestions} (${pct}%) and earned the Leaderboard Topper badge!`
+      : `I just completed today's Dasoasmi Daily Quiz and scored ${completedSummary.score}/${completedSummary.totalQuestions} (${pct}%).`;
     return `Hare Krishna!\n${body}\n\nTry today's quiz here:\nhttps://dasoasmiquiz.vercel.app/`;
   }, [completedSummary, isFullScore]);
 
