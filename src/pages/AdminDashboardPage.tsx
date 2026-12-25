@@ -232,6 +232,8 @@ export function AdminDashboardPage({ authState }: AdminDashboardPageProps) {
             {tab === 'dashboard' && (
               <DashboardTab
                 entries={entries}
+                quizStarts={quizStarts}
+                questions={questions}
                 config={config}
                 poolHealth={poolHealth}
                 sampleQuestionCount={sampleQuestionCount}

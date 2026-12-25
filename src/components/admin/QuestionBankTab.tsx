@@ -306,13 +306,23 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
     if (!file) return;
     setImportFileName(file.name);
     const lowerName = file.name.toLowerCase();
-    const isExcel = lowerName.endsWith('.xlsx') || lowerName.endsWith('.xls');
+    const isLegacyXls = lowerName.endsWith('.xls');
+    const isExcel = lowerName.endsWith('.xlsx');
+
+    if (isLegacyXls) {
+      setImportTotalRows(0);
+      setImportPreview([]);
+      setImportErrors([
+        'Legacy .xls files are no longer supported. Please save the file as .xlsx or .csv and upload again.',
+      ]);
+      return;
+    }
 
     const reader = new FileReader();
-    reader.onload = () => {
+    reader.onload = async () => {
       if (isExcel) {
         const buffer = reader.result as ArrayBuffer;
-        const parsed = parseQuestionsExcel(buffer);
+        const parsed = await parseQuestionsExcel(buffer);
         setImportTotalRows(parsed.totalRows);
         setImportPreview(parsed.questions);
         setImportErrors(parsed.errors);
@@ -402,7 +412,7 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
             </button>
             <button
               type="button"
-              onClick={() => exportQuestionsToExcel(filteredQuestions)}
+              onClick={() => void exportQuestionsToExcel(filteredQuestions)}
               disabled={filteredQuestions.length === 0}
               className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3.5 py-2 text-xs font-medium text-ink hover:bg-surface-muted disabled:opacity-50 whitespace-nowrap"
             >
@@ -860,7 +870,7 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
                   <div className="min-w-0 flex-1">
                     <p className="font-medium text-ink">Supported formats</p>
                     <p className="mt-1">
-                      <strong>Excel (.xlsx / .xls) &amp; CSV columns:</strong>{' '}
+                      <strong>Excel (.xlsx) &amp; CSV columns:</strong>{' '}
                       <code className="font-mono text-ink">
                         text, optionA, optionB, optionC, optionD, correctIndex, category, difficulty, explanation, isActive
                       </code>
@@ -874,7 +884,7 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
                   </div>
                   <button
                     type="button"
-                    onClick={downloadQuestionImportTemplate}
+                    onClick={() => void downloadQuestionImportTemplate()}
                     className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-border-strong bg-surface px-3 py-2 text-xs font-medium text-ink hover:bg-surface-muted whitespace-nowrap"
                   >
                     <Download className="h-3.5 w-3.5" aria-hidden="true" />
@@ -890,7 +900,7 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
                 <input
                   ref={fileInputRef}
                   type="file"
-                  accept=".xlsx,.xls,.csv,.json,application/json,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
+                  accept=".xlsx,.csv,.json,application/json,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
                   onChange={handleFileChange}
                   className="block w-full text-sm text-ink-secondary file:mr-4 file:rounded-lg file:border file:border-border-strong file:bg-surface file:px-4 file:py-2 file:text-xs file:font-medium file:text-ink hover:file:bg-surface-muted"
                 />

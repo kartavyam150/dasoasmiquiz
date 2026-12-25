@@ -19,6 +19,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { AppHeader } from '../components/AppHeader';
+import { InstallAppButton } from '../components/InstallAppButton';
 import { QuizLoadingSkeleton } from '../components/Skeleton';
 import { StatusBanner } from '../components/StatusBanner';
 import { ThemeCardCorners, ThemeDivider, ThemeHeroBanner } from '../components/theme/ThemeDecor';
@@ -533,6 +534,7 @@ export function QuizPage() {
 
             <form
               onSubmit={handleStart}
+              autoComplete="on"
               noValidate
               className="theme-card rounded-2xl border p-5 sm:p-8"
             >
@@ -547,6 +549,7 @@ export function QuizPage() {
                   </label>
                   <input
                     id="participant-name"
+                    name="name"
                     type="text"
                     autoComplete="name"
                     value={name}
@@ -573,6 +576,7 @@ export function QuizPage() {
                   </label>
                   <input
                     id="participant-phone"
+                    name="tel"
                     type="tel"
                     inputMode="numeric"
                     autoComplete="tel"
@@ -608,6 +612,7 @@ export function QuizPage() {
                     </label>
                     <input
                       id="participant-age"
+                      name="age"
                       type="number"
                       inputMode="numeric"
                       min={VALIDATION_LIMITS.AGE_MIN}
@@ -637,6 +642,7 @@ export function QuizPage() {
                     </label>
                     <select
                       id="participant-gender"
+                      name="gender"
                       value={gender}
                       onChange={(e) => {
                         setGender(e.target.value as GenderOption);
@@ -683,6 +689,8 @@ export function QuizPage() {
                 </button>
               </div>
             </form>
+
+            <InstallAppButton className="mt-5" label="Install App on Home Screen" />
           </motion.div>
         )}
 
@@ -1012,6 +1020,8 @@ export function QuizPage() {
                   )}
                 </button>
               </div>
+
+              <InstallAppButton className="mt-3" label="Install App for Daily Quiz" />
             </div>
 
             {completedSummary.showAnswerReview &&
