@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { Loader2 } from 'lucide-react';
+import { AuthCheckSkeleton } from './components/Skeleton';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ThemeBackdrop } from './components/theme/ThemeDecor';
 import { ThemeProvider } from './context/ThemeContext';
@@ -16,12 +16,7 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const authState = useAuth();
 
   if (!authState.authReady) {
-    return (
-      <div className="min-h-screen bg-canvas flex flex-col items-center justify-center text-ink-muted">
-        <Loader2 className="h-6 w-6 animate-spin text-accent" aria-hidden="true" />
-        <p className="mt-3 text-sm">Checking administrator session…</p>
-      </div>
-    );
+    return <AuthCheckSkeleton />;
   }
 
   if (!authState.isAdmin) {
@@ -35,12 +30,7 @@ function AdminRoute() {
   const authState = useAuth();
 
   if (!authState.authReady) {
-    return (
-      <div className="min-h-screen bg-canvas flex flex-col items-center justify-center text-ink-muted">
-        <Loader2 className="h-6 w-6 animate-spin text-accent" aria-hidden="true" />
-        <p className="mt-3 text-sm">Checking administrator session…</p>
-      </div>
-    );
+    return <AuthCheckSkeleton />;
   }
 
   if (!authState.isAdmin) {

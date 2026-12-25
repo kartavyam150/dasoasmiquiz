@@ -1,3 +1,5 @@
+import { motion } from 'framer-motion';
+
 interface ToggleSwitchProps {
   id: string;
   checked: boolean;
@@ -39,16 +41,17 @@ export function ToggleSwitch({
         aria-checked={checked}
         disabled={disabled}
         onClick={() => onChange(!checked)}
-        className={`relative mt-0.5 inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors ${
+        className={`relative mt-0.5 inline-flex h-6 w-11 shrink-0 items-center rounded-full border p-0.5 transition-colors ${
           checked
-            ? 'border-accent bg-accent'
-            : 'border-border-strong bg-surface-muted'
+            ? 'border-accent bg-accent justify-end'
+            : 'border-border-strong bg-surface-muted justify-start'
         } ${disabled ? 'opacity-50' : ''}`}
       >
-        <span
-          className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-sm transition-transform ${
-            checked ? 'translate-x-5.5' : 'translate-x-0.5'
-          }`}
+        <motion.span
+          layout
+          transition={{ type: 'spring', stiffness: 560, damping: 32 }}
+          whileTap={disabled ? undefined : { scaleX: 1.28, scaleY: 0.88 }}
+          className="block h-4 w-4 rounded-full bg-white shadow-sm"
         />
       </button>
     </div>

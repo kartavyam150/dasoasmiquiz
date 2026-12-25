@@ -315,7 +315,8 @@ export function DailySetsTab({
         open={Boolean(deleteTarget)}
         title={`Delete daily set ${deleteTarget?.dateKey ?? ''}?`}
         description="This permanently removes the locked daily set document. Questions in the bank and past participant entries are not affected. A new set can be generated anytime."
-        confirmLabel="Delete Set"
+        confirmLabel="Delete set"
+        cancelLabel="Keep set"
         destructive
         busy={deleting}
         onConfirm={handleConfirmDelete}

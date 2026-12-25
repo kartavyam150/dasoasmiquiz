@@ -440,7 +440,49 @@ export function DashboardTab({
             </div>
           ) : (
             <>
-              <div className="overflow-x-auto">
+              {/* Mobile stacked card rows */}
+              <ul className="divide-y divide-border sm:hidden">
+                {paginatedLeaderboard.map(({ rank, tied, entry }) => (
+                  <li
+                    key={entry.id}
+                    className={`flex items-center justify-between gap-3 px-4 py-3 ${
+                      rank === 1 ? 'bg-accent-soft/45' : ''
+                    }`}
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span
+                        className={`inline-flex shrink-0 items-center gap-1 font-mono text-xs font-semibold tabular-nums w-10 ${
+                          rank === 1 ? 'text-[#92400E]' : 'text-ink-muted'
+                        }`}
+                      >
+                        {rank === 1 && (
+                          <Trophy className="h-3 w-3 shrink-0" aria-hidden="true" />
+                        )}
+                        {tied ? `T${rank}` : `#${rank}`}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium text-ink">
+                          {entry.name}
+                        </p>
+                        <p className="text-[11px] text-ink-muted tabular-nums">
+                          {formatDuration(entry.durationSeconds)}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <p className="font-mono text-xs font-semibold text-ink tabular-nums">
+                        {entry.score}/{entry.totalQuestions}
+                      </p>
+                      <p className="font-mono text-[11px] text-ink-secondary tabular-nums">
+                        {formatPct(entry.percentage)}
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+
+              {/* Desktop table */}
+              <div className="hidden sm:block overflow-x-auto">
                 <table className="w-full min-w-[480px] text-left border-collapse">
                   <thead>
                     <tr className="border-b border-border bg-surface-muted/60 text-xs font-medium text-ink-secondary">

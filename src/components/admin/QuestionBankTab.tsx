@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
+import { motion } from 'framer-motion';
 import {
   ChevronLeft,
   ChevronRight,
@@ -565,7 +566,9 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
               {paginatedQuestions.map((q) => {
                 const isSelected = selectedIds.has(q.id);
                 return (
-                  <div
+                  <motion.div
+                    layout
+                    transition={{ type: 'spring', stiffness: 420, damping: 34 }}
                     key={q.id}
                     className={`flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-start sm:justify-between transition-colors ${
                       isSelected ? 'bg-accent-soft/60' : 'hover:bg-surface-muted/60'
@@ -625,7 +628,7 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
                     </div>
-                  </div>
+                  </motion.div>
                 );
               })}
             </div>
@@ -978,7 +981,8 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
         open={Boolean(deleteTarget)}
         title="Delete question?"
         description="This permanently removes the question from your bank. Past participant entries retain their stored question IDs."
-        confirmLabel="Delete"
+        confirmLabel="Delete question"
+        cancelLabel="Keep question"
         destructive
         busy={deleting}
         onConfirm={handleConfirmDelete}
@@ -989,7 +993,8 @@ export function QuestionBankTab({ questions, onRefresh }: QuestionBankTabProps) 
         open={Boolean(bulkDeleteTarget)}
         title={`Delete ${bulkDeleteTarget?.label ?? 'questions'}?`}
         description="This permanently removes the selected questions from your bank. Past participant entries retain their stored question IDs."
-        confirmLabel={bulkDeleteTarget ? `Delete ${bulkDeleteTarget.ids.length}` : 'Delete'}
+        confirmLabel={bulkDeleteTarget ? `Delete ${bulkDeleteTarget.ids.length} questions` : 'Delete'}
+        cancelLabel="Keep questions"
         destructive
         busy={bulkDeleting}
         onConfirm={handleConfirmBulkDelete}

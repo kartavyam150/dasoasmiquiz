@@ -1,4 +1,5 @@
 import { AlertCircle, AlertTriangle, CheckCircle2, Info } from 'lucide-react';
+import { motion } from 'framer-motion';
 
 export type BannerTone = 'info' | 'success' | 'warning' | 'error';
 
@@ -9,29 +10,33 @@ interface StatusBannerProps {
   className?: string;
 }
 
-const TONE_STYLES: Record<
-  BannerTone,
-  { wrap: string; iconColor: string; Icon: typeof Info }
-> = {
+const TONE_ICONS: Record<BannerTone, typeof Info> = {
+  info: Info,
+  success: CheckCircle2,
+  warning: AlertTriangle,
+  error: AlertCircle,
+};
+
+const TONE_STYLES: Record<BannerTone, React.CSSProperties> = {
   info: {
-    wrap: 'bg-accent-soft border-accent/30 text-ink',
-    iconColor: 'text-accent',
-    Icon: Info,
+    backgroundColor: 'var(--theme-accent-soft)',
+    borderColor: 'var(--theme-border-strong)',
+    color: 'var(--theme-ink)',
   },
   success: {
-    wrap: 'bg-[#F0FDF4] border-[#BBF7D0] text-[#166534]',
-    iconColor: 'text-[#166534]',
-    Icon: CheckCircle2,
+    backgroundColor: 'var(--status-success-bg, #f0fdf4)',
+    borderColor: 'var(--status-success-border, #bbf7d0)',
+    color: 'var(--status-success-fg, #166534)',
   },
   warning: {
-    wrap: 'bg-[#FFFBEB] border-[#FDE68A] text-[#92400E]',
-    iconColor: 'text-[#92400E]',
-    Icon: AlertTriangle,
+    backgroundColor: 'var(--status-warning-bg, #fffbeb)',
+    borderColor: 'var(--status-warning-border, #fde68a)',
+    color: 'var(--status-warning-fg, #92400e)',
   },
   error: {
-    wrap: 'bg-[#FEF2F2] border-[#FECACA] text-[#991B1B]',
-    iconColor: 'text-[#991B1B]',
-    Icon: AlertCircle,
+    backgroundColor: 'var(--status-error-bg, #fef2f2)',
+    borderColor: 'var(--status-error-border, #fecaca)',
+    color: 'var(--status-error-fg, #991b1b)',
   },
 };
 
@@ -41,17 +46,24 @@ export function StatusBanner({
   message,
   className = '',
 }: StatusBannerProps) {
-  const { wrap, iconColor, Icon } = TONE_STYLES[tone];
+  const Icon = TONE_ICONS[tone];
   return (
-    <div
+    <motion.div
+      initial={{ opacity: 0, y: -4 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.2, ease: 'easeOut' }}
       role={tone === 'error' ? 'alert' : 'status'}
-      className={`flex items-start gap-3 rounded-xl border px-4 py-3 text-sm ${wrap} ${className}`}
+      style={TONE_STYLES[tone]}
+      className={`flex items-start gap-3 rounded-xl border px-4 py-3 text-sm ${className}`}
     >
-      <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${iconColor}`} aria-hidden="true" />
+      <Icon
+        className={`mt-0.5 h-4 w-4 shrink-0 ${tone === 'info' ? 'text-accent' : ''}`}
+        aria-hidden="true"
+      />
       <div className="min-w-0 leading-relaxed">
         {title && <p className="font-semibold">{title}</p>}
         <p className={title ? 'mt-0.5' : ''}>{message}</p>
       </div>
-    </div>
+    </motion.div>
   );
 }

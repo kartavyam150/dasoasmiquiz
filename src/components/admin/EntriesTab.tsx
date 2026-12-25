@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowDown,
   ArrowUp,
@@ -403,8 +404,49 @@ export function EntriesTab({ entries, questions, config, onRefresh }: EntriesTab
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[920px] text-left border-collapse">
+          <div>
+            {/* Mobile card list */}
+            <ul className="divide-y divide-border sm:hidden">
+              {paginatedRows.map((entry) => (
+                <li
+                  key={entry.id}
+                  onClick={() => setSelectedEntry(entry)}
+                  className="flex cursor-pointer items-center justify-between gap-3 px-4 py-3.5 active:bg-surface-muted/60"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <p className="truncate text-sm font-medium text-ink">
+                        {entry.name}
+                      </p>
+                      <span className="shrink-0 font-mono text-[11px] font-semibold text-accent tabular-nums">
+                        {entry.score}/{entry.totalQuestions}
+                      </span>
+                    </div>
+                    <p className="mt-0.5 text-[11px] text-ink-muted tabular-nums">
+                      {entry.dateKey} · {entry.percentage.toFixed(1)}% · {formatDuration(entry.durationSeconds)}
+                    </p>
+                    <p className="mt-0.5 font-mono text-[11px] text-ink-secondary tabular-nums">
+                      {entry.displayPhone} · {entry.age} · {entry.gender}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setDeleteTarget(entry);
+                    }}
+                    aria-label={`Delete entry for ${entry.name}`}
+                    className="shrink-0 rounded-md border border-border bg-surface p-2 text-ink-muted hover:border-[#FECACA] hover:bg-[#FEF2F2] hover:text-[#991B1B]"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+
+            {/* Desktop table */}
+            <div className="hidden sm:block overflow-x-auto">
+              <table className="w-full min-w-[920px] text-left border-collapse">
               <thead>
                 <tr className="border-b border-border bg-surface-muted/60 text-xs font-medium text-ink-secondary">
                   <th className="px-4 py-3">
@@ -499,6 +541,7 @@ export function EntriesTab({ entries, questions, config, onRefresh }: EntriesTab
               </tbody>
             </table>
           </div>
+          </div>
         )}
 
         {/* Pagination */}
@@ -531,15 +574,31 @@ export function EntriesTab({ entries, questions, config, onRefresh }: EntriesTab
         )}
       </div>
 
-      {/* Entry Detail Drawer */}
+      {/* Entry Detail Drawer (Bottom sheet on mobile, side drawer on desktop) */}
+      <AnimatePresence>
       {selectedEntry && (
-        <div
-          className="fixed inset-0 z-50 flex justify-end bg-black/25 backdrop-blur-[1px]"
+        <motion.div
+          key="entry-drawer-backdrop"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.18 }}
+          onClick={() => setSelectedEntry(null)}
+          className="fixed inset-0 z-50 flex items-end justify-end sm:items-stretch bg-black/30 backdrop-blur-[1px]"
           role="dialog"
           aria-modal="true"
           aria-label="Participant entry details"
         >
-          <div className="h-full w-full max-w-xl overflow-y-auto border-l border-border bg-surface p-6">
+          <motion.div
+            key={selectedEntry.id}
+            initial={{ y: 40, opacity: 0.85 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: 40, opacity: 0 }}
+            transition={{ type: 'spring', stiffness: 400, damping: 34 }}
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[88vh] sm:max-h-full sm:h-full w-full sm:max-w-xl overflow-y-auto rounded-t-2xl sm:rounded-none border-t sm:border-t-0 sm:border-l border-border bg-surface p-5 sm:p-6 shadow-2xl"
+          >
+            <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-border-strong sm:hidden" aria-hidden="true" />
             <div className="flex items-start justify-between gap-4 border-b border-border pb-4">
               <div>
                 <p className="text-xs text-ink-muted tabular-nums">
@@ -658,15 +717,17 @@ export function EntriesTab({ entries, questions, config, onRefresh }: EntriesTab
                 })}
               </div>
             </div>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
+      </AnimatePresence>
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}
         title={`Delete entry for ${deleteTarget?.name ?? ''}?`}
         description="This permanently removes the participant's submission and clears their attempt lock for that day, allowing that phone number to retake the quiz if needed."
-        confirmLabel="Delete Entry"
+        confirmLabel="Delete entry"
+        cancelLabel="Keep entry"
         destructive
         busy={deleting}
         onConfirm={handleConfirmDeleteEntry}
