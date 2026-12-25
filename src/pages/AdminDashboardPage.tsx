@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
-import { Loader2, QrCode, RefreshCw } from 'lucide-react';
+import { QrCode, RefreshCw } from 'lucide-react';
 import { AppHeader } from '../components/AppHeader';
+import { AdminLoadingSkeleton } from '../components/Skeleton';
 import { StatusBanner } from '../components/StatusBanner';
 import { DailySetsTab } from '../components/admin/DailySetsTab';
 import { DashboardTab } from '../components/admin/DashboardTab';
@@ -186,17 +188,30 @@ export function AdminDashboardPage({ authState }: AdminDashboardPageProps) {
                 type="button"
                 aria-selected={active}
                 onClick={() => setTab(item.id)}
-                className={`relative px-4 py-3 text-sm transition-colors whitespace-nowrap shrink-0 border-b-2 -mb-px ${
+                className={`relative px-4 py-3 text-sm transition-colors whitespace-nowrap shrink-0 -mb-px ${
                   active
-                    ? 'border-accent font-semibold text-ink'
-                    : 'border-transparent font-medium text-ink-muted hover:text-ink'
+                    ? 'font-semibold text-ink'
+                    : 'font-medium text-ink-muted hover:text-ink'
                 }`}
               >
                 {item.label}
                 {typeof item.count === 'number' && (
-                  <span className="ml-1.5 font-mono text-xs text-ink-muted tabular-nums">
+                  <motion.span
+                    key={`${item.id}-${item.count}`}
+                    initial={{ scale: 0.75, opacity: 0.5 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    transition={{ type: 'spring', stiffness: 520, damping: 22 }}
+                    className="ml-1.5 inline-block rounded-full bg-surface-muted px-1.5 py-0.5 font-mono text-[10px] text-ink-muted tabular-nums"
+                  >
                     {item.count}
-                  </span>
+                  </motion.span>
+                )}
+                {active && (
+                  <motion.span
+                    layoutId="admin-tab-underline"
+                    transition={{ type: 'spring', stiffness: 500, damping: 36 }}
+                    className="absolute inset-x-1 bottom-0 h-0.5 rounded-full bg-accent"
+                  />
                 )}
               </button>
             );
@@ -206,10 +221,7 @@ export function AdminDashboardPage({ authState }: AdminDashboardPageProps) {
         {error && <StatusBanner tone="error" message={error} className="mb-6" />}
 
         {loading ? (
-          <div className="theme-card flex flex-col items-center justify-center rounded-2xl border py-20 text-ink-muted">
-            <Loader2 className="h-6 w-6 animate-spin text-accent" aria-hidden="true" />
-            <p className="mt-3 text-sm">Loading dashboard data…</p>
-          </div>
+          <AdminLoadingSkeleton />
         ) : (
           <>
             {tab === 'dashboard' && (

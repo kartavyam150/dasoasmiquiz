@@ -7,6 +7,7 @@ import {
   CalendarDays,
   Check,
   CheckCircle2,
+  ChevronDown,
   Clock,
   Copy,
   ExternalLink,
@@ -18,6 +19,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { AppHeader } from '../components/AppHeader';
+import { QuizLoadingSkeleton } from '../components/Skeleton';
 import { StatusBanner } from '../components/StatusBanner';
 import { ThemeCardCorners, ThemeDivider, ThemeHeroBanner } from '../components/theme/ThemeDecor';
 import { useTheme } from '../context/ThemeContext';
@@ -93,6 +95,7 @@ export function QuizPage() {
     useState<CompletedQuizSummary | null>(null);
   const [blockedPhone, setBlockedPhone] = useState<string>('');
   const [copiedScore, setCopiedScore] = useState(false);
+  const [openReviewId, setOpenReviewId] = useState<string | null>(null);
 
   const isFullScore =
     completedSummary !== null &&
@@ -437,12 +440,7 @@ export function QuizPage() {
           stage === 'complete' ? 'py-5 sm:py-10' : 'py-8 sm:py-12'
         }`}
       >
-        {stage === 'loading' && (
-          <div className="flex flex-col items-center justify-center py-24 text-ink-muted">
-            <Loader2 className="h-6 w-6 animate-spin text-accent" aria-hidden="true" />
-            <p className="mt-3 text-sm">Loading today’s quiz…</p>
-          </div>
-        )}
+        {stage === 'loading' && <QuizLoadingSkeleton />}
 
         {stage === 'register' && (
           <motion.div
@@ -896,10 +894,15 @@ export function QuizPage() {
               </h1>
 
               {isFullScore && (
-                <div className="mt-2.5 inline-flex items-center gap-1.5 rounded-full border border-[#FDE68A] bg-[#FFFBEB] px-3 py-0.5 text-xs font-semibold text-[#92400E]">
+                <motion.div
+                  initial={{ scale: 0.65, opacity: 0, y: 6 }}
+                  animate={{ scale: 1, opacity: 1, y: 0 }}
+                  transition={{ type: 'spring', stiffness: 460, damping: 18, delay: 0.15 }}
+                  className="mt-2.5 inline-flex items-center gap-1.5 rounded-full border border-[#FDE68A] bg-[#FFFBEB] px-3 py-0.5 text-xs font-semibold text-[#92400E]"
+                >
                   <Trophy className="h-3.5 w-3.5" aria-hidden="true" />
                   Leaderboard Topper
-                </div>
+                </motion.div>
               )}
 
               <div className="mt-5 grid grid-cols-3 gap-2 sm:gap-6 border-t border-b border-border py-3.5 sm:py-5">
@@ -982,68 +985,100 @@ export function QuizPage() {
             {completedSummary.showAnswerReview &&
               completedSummary.reviewItems &&
               completedSummary.reviewItems.length > 0 && (
-                <section className="rounded-xl border border-border bg-surface p-6 sm:p-8">
+                <section className="theme-card rounded-2xl border p-5 sm:p-8">
                   <h2 className="text-base font-semibold text-ink">
                     Answer review
                   </h2>
                   <p className="mt-1 text-xs text-ink-muted">
-                    Your selected answer compared with the correct answer for each question.
+                    Tap any question to view your answer, the correct answer, and explanation.
                   </p>
 
-                  <div className="mt-6 divide-y divide-border">
-                    {completedSummary.reviewItems.map((item, idx) => (
-                      <div key={item.questionId} className="py-5 first:pt-0 last:pb-0">
-                        <div className="flex items-start justify-between gap-4">
-                          <p className="font-serif text-base text-ink leading-relaxed">
-                            <span className="mr-2 font-mono text-xs text-ink-muted tabular-nums">
-                              {idx + 1}.
-                            </span>
-                            {item.text}
-                          </p>
-                          <span
-                            className={`inline-flex shrink-0 items-center gap-1 text-xs font-medium ${
-                              item.isCorrect ? 'text-[#166534]' : 'text-[#991B1B]'
-                            }`}
+                  <div className="mt-5 divide-y divide-border">
+                    {completedSummary.reviewItems.map((item, idx) => {
+                      const isExpanded = openReviewId === item.questionId;
+                      return (
+                        <div key={item.questionId} className="py-3.5 first:pt-0 last:pb-0">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setOpenReviewId((prev) =>
+                                prev === item.questionId ? null : item.questionId
+                              )
+                            }
+                            aria-expanded={isExpanded}
+                            className="flex w-full items-start justify-between gap-3 text-left"
                           >
-                            {item.isCorrect ? (
-                              <>
-                                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                                Correct
-                              </>
-                            ) : (
-                              <>
-                                <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                                Incorrect
-                              </>
-                            )}
-                          </span>
-                        </div>
-
-                        <div className="mt-3 space-y-1 text-sm">
-                          <p className="text-ink-secondary">
-                            Your answer:{' '}
-                            <span className="font-medium text-ink">
-                              {item.selectedIndex >= 0
-                                ? item.options[item.selectedIndex]
-                                : 'Unanswered'}
-                            </span>
-                          </p>
-                          {!item.isCorrect && (
-                            <p className="text-[#166534]">
-                              Correct answer:{' '}
-                              <span className="font-medium">
-                                {item.options[item.correctIndex]}
+                            <p className="font-serif text-sm sm:text-base text-ink leading-relaxed">
+                              <span className="mr-2 font-mono text-xs text-ink-muted tabular-nums">
+                                {idx + 1}.
                               </span>
+                              {item.text}
                             </p>
-                          )}
-                          {item.explanation && (
-                            <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">
-                              {item.explanation}
-                            </p>
-                          )}
+                            <span className="flex shrink-0 items-center gap-2 pt-0.5">
+                              <span
+                                className={`inline-flex items-center gap-1 text-xs font-medium ${
+                                  item.isCorrect ? 'text-[#166534]' : 'text-[#991B1B]'
+                                }`}
+                              >
+                                {item.isCorrect ? (
+                                  <>
+                                    <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                    <span className="hidden sm:inline">Correct</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                                    <span className="hidden sm:inline">Incorrect</span>
+                                  </>
+                                )}
+                              </span>
+                              <ChevronDown
+                                className={`h-4 w-4 text-ink-muted transition-transform duration-200 ${
+                                  isExpanded ? 'rotate-180' : ''
+                                }`}
+                                aria-hidden="true"
+                              />
+                            </span>
+                          </button>
+
+                          <AnimatePresence initial={false}>
+                            {isExpanded && (
+                              <motion.div
+                                initial={{ height: 0, opacity: 0 }}
+                                animate={{ height: 'auto', opacity: 1 }}
+                                exit={{ height: 0, opacity: 0 }}
+                                transition={{ duration: 0.22, ease: 'easeOut' }}
+                                className="overflow-hidden"
+                              >
+                                <div className="mt-2.5 space-y-1 pl-6 text-sm pb-1">
+                                  <p className="text-ink-secondary">
+                                    Your answer:{' '}
+                                    <span className="font-medium text-ink">
+                                      {item.selectedIndex >= 0
+                                        ? item.options[item.selectedIndex]
+                                        : 'Unanswered'}
+                                    </span>
+                                  </p>
+                                  {!item.isCorrect && (
+                                    <p className="text-[#166534]">
+                                      Correct answer:{' '}
+                                      <span className="font-medium">
+                                        {item.options[item.correctIndex]}
+                                      </span>
+                                    </p>
+                                  )}
+                                  {item.explanation && (
+                                    <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">
+                                      {item.explanation}
+                                    </p>
+                                  )}
+                                </div>
+                              </motion.div>
+                            )}
+                          </AnimatePresence>
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </section>
               )}

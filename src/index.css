@@ -23,6 +23,15 @@
 /* 1. Classic (Default) — Clean cool-white & deep navy */
 :root,
 [data-theme="classic"] {
+  --status-success-bg: #f0fdf4;
+  --status-success-border: #bbf7d0;
+  --status-success-fg: #166534;
+  --status-warning-bg: #fffbeb;
+  --status-warning-border: #fde68a;
+  --status-warning-fg: #92400e;
+  --status-error-bg: #fef2f2;
+  --status-error-border: #fecaca;
+  --status-error-fg: #991b1b;
   --theme-font-display: "Lora", "Noto Serif Devanagari", ui-serif, Georgia, Cambria, serif;
   --theme-font-body: "Plus Jakarta Sans", "Noto Sans Devanagari", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --theme-canvas: #f6f7f9;
@@ -408,6 +417,56 @@
 [data-theme="indigoVeda"] h1 {
   font-size: clamp(1.9rem, 4.4vw, 2.65rem);
   font-weight: 600;
+}
+
+[data-theme="janmashtami"],
+[data-theme="kartik"],
+[data-theme="indigoVeda"] {
+  --status-success-bg: rgba(22, 101, 52, 0.24);
+  --status-success-border: rgba(74, 222, 128, 0.35);
+  --status-success-fg: #bbf7d0;
+  --status-warning-bg: rgba(146, 64, 14, 0.26);
+  --status-warning-border: rgba(251, 191, 36, 0.38);
+  --status-warning-fg: #fde68a;
+  --status-error-bg: rgba(153, 27, 27, 0.26);
+  --status-error-border: rgba(248, 113, 113, 0.4);
+  --status-error-fg: #fecaca;
+}
+
+.skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.skeleton-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.38) 50%,
+    transparent 100%
+  );
+  animation: skeleton-sweep 1.4s ease-in-out infinite;
+}
+
+[data-theme="janmashtami"] .skeleton-shimmer::after,
+[data-theme="kartik"] .skeleton-shimmer::after,
+[data-theme="indigoVeda"] .skeleton-shimmer::after {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.1) 50%,
+    transparent 100%
+  );
+}
+
+@keyframes skeleton-sweep {
+  100% {
+    transform: translateX(100%);
+  }
 }
 
 .tabular-nums {

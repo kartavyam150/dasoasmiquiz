@@ -334,8 +334,8 @@ export function ThemesTab() {
             placeholder="e.g., Jai Jagannath! or Shastra Wisdom · Daily Reflection"
             className="mt-1.5 block w-full rounded-lg border border-border-strong bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted"
           />
-          <p className="mt-1.5 text-xs text-ink-muted">
-            Shown as a subtle pill banner above the quiz title. Leave empty to hide.
+            <p className="mt-1.5 text-xs text-ink-muted">
+            Optional. Shown above the quiz title. Leave empty to hide.
           </p>
         </div>
 
